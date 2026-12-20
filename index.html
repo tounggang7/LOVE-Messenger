@@ -1,0 +1,131 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LOVE Messenger</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090909;color:white;font-family:Arial,sans-serif}
+header{text-align:center;padding:24px;color:#d9b45e;font-size:27px;font-weight:bold}
+main{padding:20px;max-width:500px;margin:auto}
+input{width:100%;padding:15px;margin:9px 0;background:#222;color:white;border:1px solid #bd984b;border-radius:10px}
+button{width:100%;padding:15px;background:#c49b45;border:0;border-radius:10px;font-weight:bold;margin-top:10px;cursor:pointer}
+#chat{display:none}
+#status{color:#d9b45e;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header>♥ LOVE Messenger</header>
+<main>
+<section id="login">
+<h2>Connexion à LOVE</h2>
+<input id="email" type="email" placeholder="Adresse email">
+<input id="password" type="password" placeholder="Mot de passe">
+<button onclick="signin()">SE CONNECTER</button>
+<button onclick="signup()">CRÉER UN COMPTE</button>
+<p id="status"></p>
+</section>
+
+<section id="chat">
+<h2>Bienvenue sur LOVE ♥</h2>
+<p>Connexion réussie !</p>
+<p id="userEmail"></p>
+<button onclick="logout()">Déconnexion</button>
+</section>
+</main>
+
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const SUPABASE_URL = 'https://xtfsunnhyupgfowhsrrb.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_aEnGBnbCre09fpOW915NGA_6k-FqKqE';
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+function status(message) {
+  document.getElementById('status').textContent = message;
+}
+
+function showChat(user) {
+  document.getElementById('login').style.display = 'none';
+  document.getElementById('chat').style.display = 'block';
+  document.getElementById('userEmail').textContent = user?.email ?? '';
+}
+
+window.signup = async function() {
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+
+  if (!email || !password) {
+    status('Remplissez les deux champs.');
+    return;
+  }
+
+  if (password.length < 6) {
+    status('Le mot de passe doit contenir au moins 6 caractères.');
+    return;
+  }
+
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      emailRedirectTo: window.location.origin
+    }
+  });
+
+  if (error) {
+    status('Erreur : ' + error.message);
+    return;
+  }
+
+  if (!data.session) {
+    status('Compte créé. Vérifiez votre email pour confirmer.');
+    return;
+  }
+
+  status('Compte créé et connecté !');
+  showChat(data.user);
+};
+
+window.signin = async function() {
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+
+  if (!email || !password) {
+    status('Remplissez les deux champs.');
+    return;
+  }
+
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    status('Erreur : ' + error.message);
+    return;
+  }
+
+  showChat(data.user);
+};
+
+window.logout = async function() {
+  await supabase.auth.signOut();
+  location.reload();
+};
+
+const { data: { session } } = await supabase.auth.getSession();
+
+if (session) {
+  showChat(session.user);
+}
+
+supabase.auth.onAuthStateChange((_event, session) => {
+  if (session) showChat(session.user);
+});
+</script>
+</body>
+</html>
