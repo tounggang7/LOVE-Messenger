@@ -5,129 +5,264 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LOVE Messenger</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#090909;color:white;font-family:Arial,sans-serif}
-header{text-align:center;padding:24px;color:#d9b45e;font-size:27px;font-weight:bold}
-main{padding:20px;max-width:500px;margin:auto}
-input{width:100%;padding:15px;margin:9px 0;background:#222;color:white;border:1px solid #bd984b;border-radius:10px}
-button{width:100%;padding:15px;background:#c49b45;border:0;border-radius:10px;font-weight:bold;margin-top:10px;cursor:pointer}
+body{
+  margin:0;
+  background:#090909;
+  color:white;
+  font-family:Arial,sans-serif
+}
+header{
+  text-align:center;
+  padding:24px;
+  color:#d9b45e;
+  font-size:27px;
+  font-weight:bold
+}
+main{
+  padding:20px;
+  max-width:500px;
+  margin:auto
+}
+input{
+  width:100%;
+  padding:15px;
+  margin:9px 0;
+  background:#222;
+  color:white;
+  border:1px solid #bd984b;
+  border-radius:10px
+}
+button{
+  width:100%;
+  padding:15px;
+  background:#c49b45;
+  border:0;
+  border-radius:10px;
+  font-weight:bold;
+  margin-top:10px;
+  cursor:pointer
+}
 #chat{display:none}
-#status{color:#d9b45e;overflow-wrap:anywhere}
+#status{
+  color:#d9b45e;
+  overflow-wrap:anywhere
+}
+#users{
+  margin-top:15px
+}
+.user{
+  background:#202020;
+  border:1px solid #bd984b;
+  border-radius:10px;
+  padding:15px;
+  margin:10px 0
+}
+.user strong{
+  color:#d9b45e
+}
 </style>
 </head>
+
 <body>
+
 <header>♥ LOVE Messenger</header>
+
 <main>
+
 <section id="login">
 <h2>Connexion à LOVE</h2>
+
 <input id="email" type="email" placeholder="Adresse email">
 <input id="password" type="password" placeholder="Mot de passe">
+
 <button onclick="signin()">SE CONNECTER</button>
 <button onclick="signup()">CRÉER UN COMPTE</button>
+
 <p id="status"></p>
 </section>
 
 <section id="chat">
+
 <h2>Bienvenue sur LOVE ♥</h2>
 <p>Connexion réussie !</p>
 <p id="userEmail"></p>
+
+<h3>Utilisateurs de LOVE ♥</h3>
+<div id="users">Chargement des utilisateurs...</div>
+
 <button onclick="logout()">Déconnexion</button>
+
 </section>
+
 </main>
 
 <script type="module">
+
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const SUPABASE_URL = 'https://xtfsunnhyupgfowhsrrb.supabase.co';
+
 const SUPABASE_ANON_KEY = 'sb_publishable_aEnGBnbCre09fpOW915NGA_6k-FqKqE';
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const supabase = createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
 
-function status(message) {
+function status(message){
   document.getElementById('status').textContent = message;
 }
 
-function showChat(user) {
-  document.getElementById('login').style.display = 'none';
-  document.getElementById('chat').style.display = 'block';
-  document.getElementById('userEmail').textContent = user?.email ?? '';
+async function loadUsers(currentUser){
+
+  const usersBox = document.getElementById('users');
+
+  usersBox.textContent = 'Chargement des utilisateurs...';
+
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, username, full_name')
+    .neq('id', currentUser.id)
+    .order('username');
+
+  if(error){
+    usersBox.textContent = 'Erreur : ' + error.message;
+    return;
+  }
+
+  usersBox.replaceChildren();
+
+  if(!data || data.length === 0){
+    usersBox.textContent = 'Aucun autre utilisateur pour le moment.';
+    return;
+  }
+
+  data.forEach(user => {
+
+    const card = document.createElement('div');
+    card.className = 'user';
+
+    const name = document.createElement('strong');
+    name.textContent = user.full_name || user.username;
+
+    const username = document.createElement('p');
+    username.textContent = '@' + user.username;
+
+    card.appendChild(name);
+    card.appendChild(username);
+
+    usersBox.appendChild(card);
+
+  });
 }
 
-window.signup = async function() {
+function showChat(user){
+
+  document.getElementById('login').style.display = 'none';
+
+  document.getElementById('chat').style.display = 'block';
+
+  document.getElementById('userEmail').textContent = user.email || '';
+
+  loadUsers(user);
+}
+
+window.signup = async function(){
+
   const email = document.getElementById('email').value.trim();
+
   const password = document.getElementById('password').value;
 
-  if (!email || !password) {
+  if(!email || !password){
     status('Remplissez les deux champs.');
     return;
   }
 
-  if (password.length < 6) {
+  if(password.length < 6){
     status('Le mot de passe doit contenir au moins 6 caractères.');
     return;
   }
 
   const { data, error } = await supabase.auth.signUp({
+
     email,
     password,
-    options: {
+
+    options:{
       emailRedirectTo: window.location.href
     }
+
   });
 
-  if (error) {
+  if(error){
     status('Erreur : ' + error.message);
     return;
   }
 
-  if (!data.session) {
+  if(!data.session){
     status('Compte créé. Vérifiez votre email pour confirmer.');
     return;
   }
 
   status('Compte créé et connecté !');
+
   showChat(data.user);
+
 };
 
-window.signin = async function() {
+window.signin = async function(){
+
   const email = document.getElementById('email').value.trim();
+
   const password = document.getElementById('password').value;
 
-  if (!email || !password) {
+  if(!email || !password){
     status('Remplissez les deux champs.');
     return;
   }
 
   const { data, error } = await supabase.auth.signInWithPassword({
+
     email,
     password
+
   });
 
-  if (error) {
+  if(error){
     status('Erreur : ' + error.message);
     return;
   }
 
   showChat(data.user);
+
 };
 
-window.logout = async function() {
+window.logout = async function(){
+
   await supabase.auth.signOut();
+
   location.reload();
+
 };
 
 const { data: { session } } = await supabase.auth.getSession();
 
-if (session) {
+if(session){
   showChat(session.user);
 }
 
 supabase.auth.onAuthStateChange((_event, session) => {
-  if (session) showChat(session.user);
+
+  if(session){
+    showChat(session.user);
+  }
+
 });
+
 </script>
+
 </body>
 </html>
-<h3>Utilisateurs de LOVE ♥</h3>
-<div id="users">Chargement des utilisateurs...</div>
