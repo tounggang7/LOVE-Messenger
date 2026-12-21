@@ -1,251 +1,318 @@
-<!DOCTYPE html>  <html lang="fr">  
-<head>  
-<meta charset="UTF-8">  
-<meta name="viewport" content="width=device-width, initial-scale=1">  
-<title>LOVE Messenger</title>  <style>  
-*{box-sizing:border-box}  
-body{  
-  margin:0;  
-  background:#090909;  
-  color:white;  
-  font-family:Arial,sans-serif  
-}  
-header{  
-  text-align:center;  
-  padding:24px;  
-  color:#d9b45e;  
-  font-size:27px;  
-  font-weight:bold  
-}  
-main{  
-  padding:20px;  
-  max-width:500px;  
-  margin:auto  
-}  
-input{  
-  width:100%;  
-  padding:15px;  
-  margin:9px 0;  
-  background:#222;  
-  color:white;  
-  border:1px solid #bd984b;  
-  border-radius:10px  
-}  
-button{  
-  width:100%;  
-  padding:15px;  
-  background:#c49b45;  
-  border:0;  
-  border-radius:10px;  
-  font-weight:bold;  
-  margin-top:10px;  
-  cursor:pointer  
-}  
-#chat{display:none}  
-#status{  
-  color:#d9b45e;  
-  overflow-wrap:anywhere  
-}  
-#users{  
-  margin-top:15px  
-}  
-.user{  
-  background:#202020;  
-  border:1px solid #bd984b;  
-  border-radius:10px;  
-  padding:15px;  
-  margin:10px 0  
-}  
-.user strong{  
-  color:#d9b45e  
-}  
-</style>  </head>  <body>  <header>♥ LOVE Messenger</header>  <main>  <section id="login">  
-<h2>Connexion à LOVE</h2>  <input id="email" type="email" placeholder="Adresse email">  
-<input id="password" type="password" placeholder="Mot de passe">  <button onclick="signin()">SE CONNECTER</button>
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LOVE Messenger</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090909;color:white;font-family:Arial}
+header{text-align:center;padding:20px;color:#d9b45e;font-size:26px;font-weight:bold}
+main{padding:15px;max-width:550px;margin:auto}
+input,button{width:100%;padding:14px;margin:7px 0;border-radius:9px}
+input{background:#222;color:white;border:1px solid #bd984b}
+button{background:#c49b45;border:0;font-weight:bold;cursor:pointer}
+#chat,#conversation{display:none}
+.user,.message{background:#202020;border:1px solid #80652f;padding:13px;margin:9px 0;border-radius:10px}
+.user{cursor:pointer}
+.user strong{color:#d9b45e}
+#messages{height:300px;overflow-y:auto;background:#111;padding:10px;border-radius:10px}
+.message small{color:#d9b45e}
+audio{width:100%;margin-top:8px}
+#status{color:#d9b45e}
+</style>
+</head>
+<body>
+<header>♥ LOVE Messenger</header>
+<main>
+
+<section id="login">
+<h2>Connexion à LOVE</h2>
+<input id="email" type="email" placeholder="Adresse email">
+<input id="password" type="password" placeholder="Mot de passe">
+<button onclick="signin()">SE CONNECTER</button>
 <button onclick="signup()">CRÉER UN COMPTE</button>
+<p id="status"></p>
+</section>
 
-<p id="status"></p>  
-</section>  <section id="chat">  <h2>Bienvenue sur LOVE ♥</h2>  
-<p>Connexion réussie !</p>  
-<p id="userEmail"></p>  <h3>Utilisateurs de LOVE ♥</h3>  
-<div id="users">Chargement des utilisateurs...</div>  <button onclick="logout()">Déconnexion</button>
+<section id="chat">
+<h2>Bienvenue sur LOVE ♥</h2>
+<p id="userEmail"></p>
+<h3>Utilisateurs de LOVE ♥</h3>
+<div id="users">Chargement...</div>
+<button onclick="logout()">Déconnexion</button>
+</section>
 
-</section>  </main>  <script type="module">  
-  
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';  
-  
-const SUPABASE_URL = 'https://xtfsunnhyupgfowhsrrb.supabase.co';  
-  
-const SUPABASE_ANON_KEY = 'sb_publishable_aEnGBnbCre09fpOW915NGA_6k-FqKqE';  
-  
-const supabase = createClient(  
-  SUPABASE_URL,  
-  SUPABASE_ANON_KEY  
-);  
-  
-function status(message){  
-  document.getElementById('status').textContent = message;  
-}  
-  
-async function loadUsers(currentUser){  
-  
-  const usersBox = document.getElementById('users');  
-  
-  usersBox.textContent = 'Chargement des utilisateurs...';  
-  
-  const { data, error } = await supabase  
-    .from('profiles')  
-    .select('id, username, full_name')  
-    .neq('id', currentUser.id)  
-    .order('username');  
-  
-  if(error){  
-    usersBox.textContent = 'Erreur : ' + error.message;  
-    return;  
-  }  
-  
-  usersBox.replaceChildren();  
-  
-  if(!data || data.length === 0){  
-    usersBox.textContent = 'Aucun autre utilisateur pour le moment.';  
-    return;  
-  }  
-  
-  data.forEach(user => {  
-  
-    const card = document.createElement('div');  
-    card.className = 'user';  
-  
-    const name = document.createElement('strong');  
-    name.textContent = user.full_name || user.username;  
-  
-    const username = document.createElement('p');  
-    username.textContent = '@' + user.username;  
-  
-    card.appendChild(name);  
-    card.appendChild(username);  
-  
-    usersBox.appendChild(card);  
-card.style.cursor = 'pointer';  
-  
-card.addEventListener('click', async () => {  
-  const { data, error } = await supabase.rpc(  
-    'create_private_conversation',  
-    { target_user_id: user.id }  
-  );  
-  
-  if (error) {  
-    alert('Erreur : ' + error.message);  
-    return;  
-  }  
-  
-  alert('Conversation créée ! ID : ' + data);  
-});  
-  });  
-}  
-  
-function showChat(user){  
-  
-  document.getElementById('login').style.display = 'none';  
-  
-  document.getElementById('chat').style.display = 'block';  
-  
-  document.getElementById('userEmail').textContent = user.email || '';  
-  
-  loadUsers(user);  
-}  
-  
-window.signup = async function(){  
-  
-  const email = document.getElementById('email').value.trim();  
-  
-  const password = document.getElementById('password').value;  
-  
-  if(!email || !password){  
-    status('Remplissez les deux champs.');  
-    return;  
-  }  
-  
-  if(password.length < 6){  
-    status('Le mot de passe doit contenir au moins 6 caractères.');  
-    return;  
-  }  
-  
-  const { data, error } = await supabase.auth.signUp({  
-  
-    email,  
-    password,  
-  
-    options:{  
-      emailRedirectTo: window.location.href  
-    }  
-  
-  });  
-  
-  if(error){  
-    status('Erreur : ' + error.message);  
-    return;  
-  }  
-  
-  if(!data.session){  
-    status('Compte créé. Vérifiez votre email pour confirmer.');  
-    return;  
-  }  
-  
-  status('Compte créé et connecté !');  
-  
-  showChat(data.user);  
-  
-};  
-  
-window.signin = async function(){  
-  
-  const email = document.getElementById('email').value.trim();  
-  
-  const password = document.getElementById('password').value;  
-  
-  if(!email || !password){  
-    status('Remplissez les deux champs.');  
-    return;  
-  }  
-  
-  const { data, error } = await supabase.auth.signInWithPassword({  
-  
-    email,  
-    password  
-  
-  });  
-  
-  if(error){  
-    status('Erreur : ' + error.message);  
-    return;  
-  }  
-  
-  showChat(data.user);  
-  
-};  
-  
-window.logout = async function(){  
-  
-  await supabase.auth.signOut();  
-  
-  location.reload();  
-  
-};  
-  
-const { data: { session } } = await supabase.auth.getSession();  
-  
-if(session){  
-  showChat(session.user);  
-}  
-  
-supabase.auth.onAuthStateChange((_event, session) => {  
-  
-  if(session){  
-    showChat(session.user);  
-  }  
-  
-});  
-  
-</script>  </body>  
-</html>  
+<section id="conversation">
+<button onclick="backToUsers()">← Retour aux utilisateurs</button>
+<h3 id="contactName">Conversation</h3>
+<div id="messages"></div>
+<input id="messageInput" placeholder="Écrire un message...">
+<button onclick="sendMessage()">Envoyer</button>
+<hr>
+<p id="recordStatus">Message vocal</p>
+<button id="recordButton" onclick="startRecording()">🎙️ Enregistrer un vocal</button>
+<button id="stopButton" onclick="stopRecording()" disabled>⏹ Arrêter l'enregistrement</button>
+<button id="sendAudioButton" onclick="sendAudio()" disabled>Envoyer le vocal</button>
+<button onclick="logout()">Déconnexion</button>
+</section>
+
+</main>
+
+<script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+
+const supabase=createClient(
+'https://xtfsunnhyupgfowhsrrb.supabase.co',
+'sb_publishable_aEnGBnbCre09fpOW915NGA_6k-FqKqE'
+);
+
+let currentUser=null;
+let currentConversation=null;
+let channel=null;
+let recorder=null;
+let audioBlob=null;
+let audioChunks=[];
+
+function status(message){
+ document.getElementById('status').textContent=message;
+}
+
+async function showChat(user){
+ currentUser=user;
+ document.getElementById('login').style.display='none';
+ document.getElementById('conversation').style.display='none';
+ document.getElementById('chat').style.display='block';
+ document.getElementById('userEmail').textContent=user.email||'';
+ await loadUsers();
+}
+
+async function loadUsers(){
+ const box=document.getElementById('users');
+ box.textContent='Chargement des utilisateurs...';
+
+ const {data,error}=await supabase
+ .from('profiles')
+ .select('id,username,full_name')
+ .neq('id',currentUser.id)
+ .order('username');
+
+ if(error){box.textContent='Erreur : '+error.message;return;}
+
+ box.replaceChildren();
+
+ if(!data?.length){
+  box.textContent='Aucun autre utilisateur.';
+  return;
+ }
+
+ data.forEach(user=>{
+  const card=document.createElement('div');
+  card.className='user';
+  card.innerHTML='<strong></strong><p></p>';
+  card.querySelector('strong').textContent=user.full_name||user.username;
+  card.querySelector('p').textContent='@'+user.username;
+  card.onclick=()=>openConversation(user);
+  box.appendChild(card);
+ });
+}
+
+async function openConversation(user){
+ const {data,error}=await supabase.rpc(
+  'create_private_conversation',
+  {target_user_id:user.id}
+ );
+
+ if(error){alert('Erreur : '+error.message);return;}
+
+ currentConversation=data;
+ document.getElementById('contactName').textContent=
+  user.full_name||user.username;
+
+ document.getElementById('chat').style.display='none';
+ document.getElementById('conversation').style.display='block';
+
+ await loadMessages();
+
+ if(channel) await supabase.removeChannel(channel);
+
+ channel=supabase.channel('messages-'+currentConversation)
+ .on('postgres_changes',{
+  event:'INSERT',
+  schema:'public',
+  table:'messages',
+  filter:'conversation_id=eq.'+currentConversation
+ },()=>loadMessages())
+ .subscribe();
+}
+
+async function loadMessages(){
+ const box=document.getElementById('messages');
+ const {data,error}=await supabase
+ .from('messages')
+ .select('*')
+ .eq('conversation_id',currentConversation)
+ .order('created_at');
+
+ if(error){box.textContent='Erreur : '+error.message;return;}
+
+ box.replaceChildren();
+
+ for(const msg of data||[]){
+  const item=document.createElement('div');
+  item.className='message';
+
+  const label=document.createElement('small');
+  label.textContent=msg.sender_id===currentUser.id?'Vous':'Message reçu';
+  item.appendChild(label);
+
+  if(msg.message_type==='audio'){
+   const {data:audioData,error:audioError}=await supabase.storage
+    .from('voice-messages')
+    .createSignedUrl(msg.content,3600);
+
+   if(!audioError){
+    const player=document.createElement('audio');
+    player.controls=true;
+    player.src=audioData.signedUrl;
+    item.appendChild(player);
+   }else{
+    item.append('Vocal indisponible');
+   }
+  }else{
+   const text=document.createElement('p');
+   text.textContent=msg.content;
+   item.appendChild(text);
+  }
+  box.appendChild(item);
+ }
+ box.scrollTop=box.scrollHeight;
+}
+
+window.sendMessage=async function(){
+ const input=document.getElementById('messageInput');
+ const content=input.value.trim();
+ if(!content||!currentConversation)return;
+
+ const {error}=await supabase.from('messages').insert({
+  conversation_id:currentConversation,
+  sender_id:currentUser.id,
+  content,
+  message_type:'text'
+ });
+
+ if(error){alert('Erreur : '+error.message);return;}
+ input.value='';
+ await loadMessages();
+};
+
+window.startRecording=async function(){
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  audioChunks=[];
+  recorder=new MediaRecorder(stream);
+
+  recorder.ondataavailable=e=>{
+   if(e.data.size>0)audioChunks.push(e.data);
+  };
+
+  recorder.onstop=()=>{
+   audioBlob=new Blob(audioChunks,{type:recorder.mimeType});
+   stream.getTracks().forEach(track=>track.stop());
+   document.getElementById('sendAudioButton').disabled=false;
+   document.getElementById('recordStatus').textContent='Vocal prêt à envoyer.';
+  };
+
+  recorder.start();
+  document.getElementById('recordButton').disabled=true;
+  document.getElementById('stopButton').disabled=false;
+  document.getElementById('recordStatus').textContent='Enregistrement en cours...';
+ }catch(error){
+  alert('Microphone inaccessible : '+error.message);
+ }
+};
+
+window.stopRecording=function(){
+ if(recorder&&recorder.state==='recording'){
+  recorder.stop();
+  document.getElementById('recordButton').disabled=false;
+  document.getElementById('stopButton').disabled=true;
+ }
+};
+
+window.sendAudio=async function(){
+ if(!audioBlob||!currentConversation)return;
+
+ const path=currentConversation+'/'+currentUser.id+'/'+Date.now()+'.webm';
+
+ const {error:uploadError}=await supabase.storage
+ .from('voice-messages')
+ .upload(path,audioBlob,{contentType:audioBlob.type});
+
+ if(uploadError){alert('Erreur audio : '+uploadError.message);return;}
+
+ const {error}=await supabase.from('messages').insert({
+  conversation_id:currentConversation,
+  sender_id:currentUser.id,
+  content:path,
+  message_type:'audio'
+ });
+
+ if(error){alert('Erreur message : '+error.message);return;}
+
+ audioBlob=null;
+ document.getElementById('sendAudioButton').disabled=true;
+ document.getElementById('recordStatus').textContent='Vocal envoyé !';
+ await loadMessages();
+};
+
+window.backToUsers=async function(){
+ if(channel){
+  await supabase.removeChannel(channel);
+  channel=null;
+ }
+ currentConversation=null;
+ document.getElementById('conversation').style.display='none';
+ document.getElementById('chat').style.display='block';
+};
+
+window.signup=async function(){
+ const email=document.getElementById('email').value.trim();
+ const password=document.getElementById('password').value;
+ if(!email||password.length<6){status('Vérifiez email et mot de passe (6 caractères minimum).');return;}
+
+ const {data,error}=await supabase.auth.signUp({
+  email,password,
+  options:{emailRedirectTo:window.location.href}
+ });
+ if(error){status(error.message);return;}
+ if(data.session)await showChat(data.user);
+ else status('Compte créé. Vérifiez votre email.');
+};
+
+window.signin=async function(){
+ const email=document.getElementById('email').value.trim();
+ const password=document.getElementById('password').value;
+ const {data,error}=await supabase.auth.signInWithPassword({email,password});
+ if(error){status(error.message);return;}
+ await showChat(data.user);
+};
+
+window.logout=async function(){
+ await supabase.auth.signOut();
+ location.reload();
+};
+
+const {data:{session}}=await supabase.auth.getSession();
+if(session)await showChat(session.user);
+
+supabase.auth.onAuthStateChange((_event,session)=>{
+ if(session){
+  currentUser=session.user;
+  showChat(session.user);
+ }
+});
+</script>
+</body>
+</html>
