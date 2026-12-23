@@ -1,363 +1,375 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090909">
+<meta name="description" content="LOVE Messenger — messagerie privée">
 <title>LOVE Messenger</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
+:root{--bg:#090909;--panel:#151515;--panel2:#202020;--gold:#e2bd62;--gold2:#f4d98d;--line:#59451f;--muted:#aaa;--danger:#ff8585;--ok:#9be0a8}
 *{box-sizing:border-box}
-body{margin:0;background:#090909;color:white;font-family:Arial}
-header{text-align:center;padding:20px;color:#d9b45e;font-size:26px;font-weight:bold}
-main{padding:15px;max-width:550px;margin:auto}
-input,button{width:100%;padding:14px;margin:7px 0;border-radius:9px}
-input{background:#222;color:white;border:1px solid #bd984b}
-button{background:#c49b45;border:0;font-weight:bold;cursor:pointer}
-button:disabled{opacity:.5;cursor:not-allowed}
-#chat,#conversation{display:none}
-.user,.message{background:#202020;border:1px solid #80652f;padding:13px;margin:9px 0;border-radius:10px}
-.user{cursor:pointer}
-.user strong{color:#d9b45e}
-#messages{height:300px;overflow-y:auto;background:#111;padding:10px;border-radius:10px}
-.message small{color:#d9b45e}
-audio{width:100%;margin-top:8px}
-#status,#recordStatus{color:#d9b45e}
+html,body{margin:0;min-height:100%;background:radial-gradient(circle at top,#211a09 0,#090909 42%);color:#fff;font-family:Arial,Helvetica,sans-serif}
+body{min-height:100vh;padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.55;cursor:not-allowed}
+header{position:sticky;top:0;z-index:10;background:#090909ed;border-bottom:1px solid var(--line);padding:12px 15px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:flex;align-items:center;gap:9px;color:var(--gold);font-weight:800;font-size:20px}
+.logo{width:35px;height:35px;border:2px solid var(--gold);border-radius:50% 50% 50% 8px;display:grid;place-items:center;font-size:19px}
+.connection{font-size:11px;color:var(--ok);border:1px solid #386b43;border-radius:20px;padding:5px 9px}
+main{max-width:760px;margin:0 auto;padding:13px 12px 22px}
+.card{background:linear-gradient(145deg,#191919,#101010);border:1px solid var(--line);border-radius:16px;padding:16px;margin:11px 0;box-shadow:0 8px 25px #0005}
+h1,h2,h3{margin:0 0 11px}
+h1{font-size:24px;color:var(--gold)}
+h2{font-size:19px}
+h3{font-size:16px}
+p{line-height:1.4;color:#ddd}
+label{display:block;color:var(--muted);font-size:13px;margin:12px 0 5px}
+input,textarea{width:100%;padding:12px;background:#080808;color:#fff;border:1px solid #514a3b;border-radius:10px;outline:none}
+input:focus,textarea:focus{border-color:var(--gold)}
+textarea{resize:vertical;min-height:78px}
+.primary,.secondary,.danger{border:0;border-radius:10px;padding:12px 14px;font-weight:700}
+.primary{background:linear-gradient(135deg,var(--gold2),#bd8e32);color:#171006}
+.secondary{background:#292929;color:#fff;border:1px solid #555}
+.danger{background:#4a1717;color:#fff}
+.full{width:100%;margin-top:12px}
+.hidden{display:none!important}
+.small{font-size:12px;color:var(--muted)}
+.muted{color:var(--muted)}
+.status{padding:9px 11px;border-radius:9px;background:#202020;color:#ddd;font-size:13px;margin:10px 0;overflow-wrap:anywhere}
+.status.error{color:#ffaaaa;border:1px solid #793838}
+.status.ok{color:#b8f0c2;border:1px solid #386b43}
+.auth-grid{display:grid;gap:18px}
+.tabs{display:flex;gap:7px;overflow-x:auto;margin:12px 0;padding-bottom:2px}
+.tab{flex:1;min-width:90px;background:#202020;color:#ddd;border:1px solid #444;padding:10px 8px;border-radius:10px;white-space:nowrap}
+.tab.active{background:var(--gold);color:#171006;border-color:var(--gold);font-weight:bold}
+.user{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid #333;cursor:pointer}
+.user:last-child{border-bottom:0}
+.avatar{width:42px;height:42px;flex-shrink:0;border-radius:50%;object-fit:cover;background:#40300e;border:1px solid var(--gold);display:grid;place-items:center;color:var(--gold);font-weight:bold}
+.user-info{flex:1;min-width:0}
+.user-info strong{display:block;overflow:hidden;text-overflow:ellipsis}
+.user-info small{color:var(--muted)}
+.pill{display:inline-block;padding:5px 9px;border-radius:20px;background:#33270e;color:var(--gold);font-size:11px;white-space:nowrap}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{min-width:0}
+.row input{flex:1}
+#chatPanel{display:flex;flex-direction:column;height:min(70vh,680px);min-height:390px}
+.chat-head{display:flex;align-items:center;gap:9px;border-bottom:1px solid #333;padding-bottom:10px}
+.chat-head .grow{flex:1;min-width:0}
+#messages{flex:1;overflow-y:auto;padding:12px 2px;display:flex;flex-direction:column;gap:8px}
+.bubble{max-width:86%;padding:10px 12px;border-radius:14px;background:#252525;align-self:flex-start;overflow-wrap:anywhere}
+.bubble.mine{background:#5b4518;align-self:flex-end}
+.bubble small{display:block;color:#d0c5aa;font-size:10px;margin-top:5px}
+.bubble audio{width:min(250px,65vw);height:38px}
+.composer{display:flex;gap:7px;padding-top:10px;border-top:1px solid #333}
+.composer input{flex:1;min-width:0}
+.iconbtn{width:45px;flex-shrink:0;border-radius:11px;border:1px solid #70551e;background:#211a0b;color:var(--gold);font-size:18px}
+.bottom{position:fixed;bottom:0;left:0;right:0;z-index:9;background:#0c0c0cf5;border-top:1px solid #493817;display:flex;justify-content:space-around;padding:7px 5px calc(7px + env(safe-area-inset-bottom))}
+.bottom button{flex:1;background:none;border:0;color:#aaa;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.bottom button b{font-size:19px;color:var(--gold)}
+#notice{position:fixed;top:62px;left:10px;right:10px;z-index:20;max-width:600px;margin:auto}
+.profile-head{display:flex;gap:12px;align-items:center}
+.profile-head .avatar{width:60px;height:60px}
+.empty{padding:18px 5px;text-align:center;color:var(--muted);font-size:13px}
+@media(min-width:650px){main{padding-top:22px}.auth-grid{grid-template-columns:1fr 1fr;gap:18px}}
 </style>
 </head>
 <body>
-<header>♥ LOVE Messenger</header>
+<header>
+  <div class="brand"><div class="logo">♥</div><span>LOVE Messenger</span></div>
+  <span class="connection" id="connectionState">Hors ligne</span>
+</header>
+<div id="notice" aria-live="polite"></div>
+
 <main>
-
-<section id="login">
-<h2>Connexion à LOVE</h2>
-<input id="email" type="email" placeholder="Adresse email">
-<input id="password" type="password" placeholder="Mot de passe">
-<button onclick="signin()">SE CONNECTER</button>
-<button onclick="signup()">CRÉER UN COMPTE</button>
-<p id="status"></p>
+<section id="authView" class="card">
+  <h1>Bienvenue sur LOVE ♥</h1>
+  <p>Connectez-vous, partagez et restez proches.</p>
+  <div class="auth-grid">
+    <div>
+      <h2>Connexion</h2>
+      <label for="loginEmail">Adresse e-mail</label>
+      <input id="loginEmail" type="email" autocomplete="email" placeholder="votre@email.com">
+      <label for="loginPassword">Mot de passe</label>
+      <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Votre mot de passe">
+      <button class="primary full" id="loginBtn" type="button">Se connecter</button>
+    </div>
+    <div>
+      <h2>Créer un compte</h2>
+      <label for="signupName">Nom complet</label>
+      <input id="signupName" autocomplete="name" placeholder="Votre nom">
+      <label for="signupUsername">Nom d'utilisateur</label>
+      <input id="signupUsername" autocomplete="username" placeholder="ex. tounggang7">
+      <label for="signupEmail">Adresse e-mail</label>
+      <input id="signupEmail" type="email" autocomplete="email" placeholder="votre@email.com">
+      <label for="signupPassword">Mot de passe</label>
+      <input id="signupPassword" type="password" autocomplete="new-password" placeholder="Au moins 6 caractères">
+      <button class="primary full" id="signupBtn" type="button">Créer mon compte</button>
+    </div>
+  </div>
+  <p class="small">La confirmation par e-mail dépend des réglages d'authentification Supabase.</p>
 </section>
 
-<section id="chat">
-<h2>Bienvenue sur LOVE ♥</h2>
-<p id="userEmail"></p>
-<h3>Utilisateurs de LOVE ♥</h3>
-<div id="users">Chargement...</div>
-<button onclick="logout()">Déconnexion</button>
-</section>
+<section id="appView" class="hidden">
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <div><h2 id="welcomeName">Bonjour</h2><div class="small" id="myUsername"></div></div>
+      <button class="secondary" id="logoutBtn" type="button">Déconnexion</button>
+    </div>
+  </div>
 
-<section id="conversation">
-<button onclick="backToUsers()">← Retour aux utilisateurs</button>
-<h3 id="contactName">Conversation</h3>
-<div id="messages"></div>
-<input id="messageInput" placeholder="Écrire un message...">
-<button onclick="sendMessage()">Envoyer</button>
-<hr>
-<p id="recordStatus">Message vocal</p>
+  <nav class="tabs" aria-label="Navigation">
+    <button class="tab active" data-page="chatsPage" type="button">Discussions</button>
+    <button class="tab" data-page="contactsPage" type="button">Contacts</button>
+    <button class="tab" data-page="profilePage" type="button">Mon profil</button>
+  </nav>
 
-<button id="recordButton" onclick="toggleRecording()">
-🎙️ Enregistrer un vocal
-</button>
+  <section id="chatsPage" class="card">
+    <div class="row" style="justify-content:space-between">
+      <h2>Mes discussions</h2>
+      <button class="secondary" id="refreshChatsBtn" type="button">Actualiser</button>
+    </div>
+    <div id="chatList" class="small">Chargement...</div>
+  </section>
 
-<button id="sendAudioButton" onclick="sendAudio()" disabled>
-Envoyer le vocal
-</button>
+  <section id="contactsPage" class="card hidden">
+    <h2>Rechercher des contacts</h2>
+    <input id="contactSearch" placeholder="Nom ou identifiant">
+    <div id="contactList" style="margin-top:10px"></div>
+  </section>
 
-<button onclick="logout()">Déconnexion</button>
+  <section id="profilePage" class="card hidden">
+    <h2>Mon profil</h2>
+    <div class="profile-head">
+      <div class="avatar" id="profileAvatarPreview">♥</div>
+      <div><strong id="profileDisplayName"></strong><div class="small" id="profileDisplayUsername"></div></div>
+    </div>
+    <label for="profileFullName">Nom complet</label>
+    <input id="profileFullName" maxlength="80" placeholder="Votre nom complet">
+    <label for="profileUsername">Nom d'utilisateur</label>
+    <input id="profileUsername" maxlength="30" placeholder="Votre identifiant">
+    <label for="profileAvatarUrl">Lien de photo (facultatif)</label>
+    <input id="profileAvatarUrl" type="url" placeholder="https://...">
+    <button class="primary full" id="saveProfileBtn" type="button">Enregistrer le profil</button>
+    <p class="small">Ton adresse e-mail de connexion n'est pas affichée aux autres membres.</p>
+  </section>
+
+  <section id="chatPanel" class="card hidden">
+    <div class="chat-head">
+      <button class="secondary" id="backBtn" type="button">←</button>
+      <div class="grow"><strong id="chatTitle">Discussion</strong><div class="small">LOVE Messenger</div></div>
+    </div>
+    <div id="messages" aria-live="polite"></div>
+    <div class="composer">
+      <input id="messageInput" maxlength="5000" placeholder="Écrire un message..." aria-label="Message">
+      <button class="iconbtn" id="sendBtn" type="button" title="Envoyer">➤</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="secondary" id="recordBtn" style="flex:1" type="button">🎙️ Enregistrer un vocal</button>
+      <button class="primary hidden" id="sendAudioBtn" style="flex:1" type="button">Envoyer le vocal</button>
+    </div>
+    <div class="small" id="recordHint">Autorise le microphone pour enregistrer un message vocal.</div>
+  </section>
 </section>
 </main>
 
-<script type="module">
-import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+<nav class="bottom hidden" id="bottomNav">
+  <button data-page="chatsPage" type="button"><b>⌂</b>Accueil</button>
+  <button data-page="contactsPage" type="button"><b>♧</b>Contacts</button>
+  <button data-page="chatsPage" type="button"><b>●</b>Messages</button>
+  <button data-page="profilePage" type="button"><b>⚙</b>Profil</button>
+</nav>
 
-const supabase=createClient(
-'https://xtfsunnhyupgfowhsrrb.supabase.co',
-'sb_publishable_aEnGBnbCre09fpOW915NGA_6k-FqKqE'
-);
+<script>
+(() => {
+"use strict";
+const SUPABASE_URL = "https://xtfsunnhyupgfowhsrrb.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_aEnGBnbCre09fpOW915NGA_6k-FqKqE";
+const BUCKET = "voice-messages";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const $ = id => document.getElementById(id);
 
-let currentUser=null;
-let currentConversation=null;
-let channel=null;
-let recorder=null;
-let audioBlob=null;
-let audioChunks=[];
+let currentUser = null, myProfile = null, activeConversation = null;
+let messageChannel = null, recorder = null, recordingStream = null, audioChunks = [], pendingAudio = null;
+let contactsCache = [], loadingMessages = false, refreshQueued = false;
 
-function status(message){
- document.getElementById('status').textContent=message;
+function escapeHtml(value="") {
+  return String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
-
-async function showChat(user){
- currentUser=user;
- document.getElementById('login').style.display='none';
- document.getElementById('conversation').style.display='none';
- document.getElementById('chat').style.display='block';
- document.getElementById('userEmail').textContent=user.email||'';
- await loadUsers();
+function notify(message,type="") {
+  const el=$("notice");
+  el.replaceChildren();
+  const item=document.createElement("div");
+  item.className="status "+type;
+  item.textContent=message;
+  el.appendChild(item);
+  window.setTimeout(()=>{if(el.firstChild===item)el.replaceChildren();},5000);
 }
-
-async function loadUsers(){
- const box=document.getElementById('users');
- box.textContent='Chargement des utilisateurs...';
-
- const {data,error}=await supabase
- .from('profiles')
- .select('id,username,full_name')
- .neq('id',currentUser.id)
- .order('username');
-
- if(error){box.textContent='Erreur : '+error.message;return;}
-
- box.replaceChildren();
-
- if(!data?.length){
-  box.textContent='Aucun autre utilisateur.';
-  return;
- }
-
- data.forEach(user=>{
-  const card=document.createElement('div');
-  card.className='user';
-  card.innerHTML='<strong></strong><p></p>';
-  card.querySelector('strong').textContent=user.full_name||user.username;
-  card.querySelector('p').textContent='@'+user.username;
-  card.onclick=()=>openConversation(user);
-  box.appendChild(card);
- });
+function setConnected(on) {
+  $("connectionState").textContent=on?"Connecté":"Hors ligne";
+  $("connectionState").style.color=on?"#b8f0c2":"#aaa";
 }
-
-async function openConversation(user){
- const {data,error}=await supabase.rpc(
-  'create_private_conversation',
-  {target_user_id:user.id}
- );
-
- if(error){alert('Erreur : '+error.message);return;}
-
- currentConversation=data;
- document.getElementById('contactName').textContent=
-  user.full_name||user.username;
-
- document.getElementById('chat').style.display='none';
- document.getElementById('conversation').style.display='block';
-
- await loadMessages();
-
- if(channel) await supabase.removeChannel(channel);
-
- channel=supabase.channel('messages-'+currentConversation)
- .on('postgres_changes',{
-  event:'INSERT',
-  schema:'public',
-  table:'messages',
-  filter:'conversation_id=eq.'+currentConversation
- },()=>loadMessages())
- .subscribe();
+function showPage(page) {
+  ["chatsPage","contactsPage","profilePage"].forEach(id=>$(id).classList.toggle("hidden",id!==page));
+  $("chatPanel").classList.add("hidden");
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
 }
-
-async function loadMessages(){
- const box=document.getElementById('messages');
-
- const {data,error}=await supabase
- .from('messages')
- .select('*')
- .eq('conversation_id',currentConversation)
- .order('created_at');
-
- if(error){box.textContent='Erreur : '+error.message;return;}
-
- box.replaceChildren();
-
- for(const msg of data||[]){
-  const item=document.createElement('div');
-  item.className='message';
-
-  const label=document.createElement('small');
-  label.textContent=msg.sender_id===currentUser.id?'Vous':'Message reçu';
-  item.appendChild(label);
-
-  if(msg.message_type==='audio'){
-   const {data:audioData,error:audioError}=await supabase.storage
-    .from('voice-messages')
-    .createSignedUrl(msg.content,3600);
-
-   if(!audioError){
-    const player=document.createElement('audio');
-    player.controls=true;
-    player.src=audioData.signedUrl;
-    item.appendChild(player);
-   }else{
-    item.append('Vocal indisponible');
-   }
-  }else{
-   const text=document.createElement('p');
-   text.textContent=msg.content;
-   item.appendChild(text);
+function showApp() {
+  $("authView").classList.add("hidden");
+  $("appView").classList.remove("hidden");
+  $("bottomNav").classList.remove("hidden");
+  showPage("chatsPage");
+}
+function showAuth() {
+  $("authView").classList.remove("hidden");
+  $("appView").classList.add("hidden");
+  $("bottomNav").classList.add("hidden");
+  $("chatPanel").classList.add("hidden");
+}
+async function cleanRealtime() {
+  if(messageChannel){await db.removeChannel(messageChannel);messageChannel=null;}
+}
+function stopTracks() {
+  if(recordingStream){recordingStream.getTracks().forEach(t=>t.stop());recordingStream=null;}
+}
+async function ensureProfile(user) {
+  const {data,error}=await db.from("profiles").select("*").eq("id",user.id).maybeSingle();
+  if(error)throw error;
+  if(data)return data;
+  const meta=user.user_metadata||{};
+  const raw=(meta.username||user.email?.split("@")[0]||"membre").toLowerCase().replace(/[^a-z0-9_]/g,"").slice(0,20)||"membre";
+  const username=raw+"_"+user.id.replace(/-/g,"").slice(0,6);
+  const {data:created,error:insertError}=await db.from("profiles").insert({
+    id:user.id,username,full_name:meta.full_name||user.email?.split("@")[0]||"Membre"
+  }).select("*").single();
+  if(insertError)throw insertError;
+  return created;
+}
+async function loadMyProfile() {
+  myProfile=await ensureProfile(currentUser);
+  $("welcomeName").textContent="Bonjour, "+(myProfile.full_name||myProfile.username||"membre");
+  $("myUsername").textContent="@"+(myProfile.username||"");
+  $("profileFullName").value=myProfile.full_name||"";
+  $("profileUsername").value=myProfile.username||"";
+  $("profileAvatarUrl").value=myProfile.avatar_url||"";
+  $("profileDisplayName").textContent=myProfile.full_name||"Membre";
+  $("profileDisplayUsername").textContent="@"+(myProfile.username||"");
+  const preview=$("profileAvatarPreview");
+  preview.replaceChildren();
+  if(myProfile.avatar_url){
+    const img=document.createElement("img");img.className="avatar";img.src=myProfile.avatar_url;img.alt="Photo de profil";
+    img.onerror=()=>{preview.textContent="♥";};preview.appendChild(img);
+  }else preview.textContent=(myProfile.full_name||myProfile.username||"♥").slice(0,1).toUpperCase();
+}
+async function enterApp(user) {
+  currentUser=user;
+  try{
+    await loadMyProfile();
+    showApp();
+    await loadContacts();
+    await loadConversations();
+    setConnected(true);
+  }catch(e){notify("Erreur de chargement : "+e.message,"error");}
+}
+async function loadContacts() {
+  const {data,error}=await db.from("profiles").select("id,username,full_name,avatar_url").neq("id",currentUser.id).order("username");
+  if(error){$("contactList").textContent="Erreur : "+error.message;return;}
+  contactsCache=data||[];
+  renderContacts(contactsCache);
+}
+function renderContacts(items) {
+  const box=$("contactList");box.replaceChildren();
+  if(!items.length){box.innerHTML='<div class="empty">Aucun autre utilisateur trouvé.</div>';return;}
+  items.forEach(p=>{
+    const row=document.createElement("div");row.className="user";
+    const av=document.createElement("div");av.className="avatar";
+    if(p.avatar_url){const img=document.createElement("img");img.className="avatar";img.src=p.avatar_url;img.alt="";av.replaceWith(img);}
+    else av.textContent=(p.full_name||p.username||"?").slice(0,1).toUpperCase();
+    const info=document.createElement("div");info.className="user-info";
+    const name=document.createElement("strong");name.textContent=p.full_name||p.username||"Utilisateur";
+    const uname=document.createElement("small");uname.textContent="@"+(p.username||"");
+    info.append(name,uname);
+    const pill=document.createElement("span");pill.className="pill";pill.textContent="Écrire";
+    row.append(info,pill);
+    if(p.avatar_url)row.insertBefore(av.previousSibling,info);
+    else row.insertBefore(av,info);
+    row.addEventListener("click",()=>openPrivateChat(p));
+    box.appendChild(row);
+  });
+}
+async function openPrivateChat(profile) {
+  notify("Ouverture de la discussion…");
+  const {data,error}=await db.rpc("create_private_conversation",{target_user_id:profile.id});
+  if(error){notify("Impossible d'ouvrir la discussion : "+error.message,"error");return;}
+  if(!data){notify("La discussion n'a pas été créée.","error");return;}
+  await cleanRealtime();
+  activeConversation=data;
+  $("chatTitle").textContent=profile.full_name||profile.username||"Discussion";
+  ["chatsPage","contactsPage","profilePage"].forEach(id=>$(id).classList.add("hidden"));
+  $("chatPanel").classList.remove("hidden");
+  await loadMessages();
+  subscribeMessages();
+}
+async function loadConversations() {
+  const box=$("chatList");box.textContent="Chargement des discussions…";
+  const {data:members,error}=await db.from("conversation_members").select("conversation_id").eq("user_id",currentUser.id);
+  if(error){box.textContent="Erreur : "+error.message;return;}
+  const ids=[...new Set((members||[]).map(x=>x.conversation_id))];
+  if(!ids.length){box.innerHTML='<div class="empty">Aucune discussion. Ouvre Contacts pour commencer.</div>';return;}
+  const {data:convs,error:convError}=await db.from("conversations").select("id,name,is_group,created_at").in("id",ids).order("created_at",{ascending:false});
+  if(convError){box.textContent="Erreur : "+convError.message;return;}
+  box.replaceChildren();
+  for(const conv of convs||[]){
+    let title=conv.name||(conv.is_group?"Groupe":"Discussion privée");
+    let otherId=null;
+    if(!conv.is_group){
+      const {data:others}=await db.from("conversation_members").select("user_id").eq("conversation_id",conv.id).neq("user_id",currentUser.id).limit(1);
+      otherId=others?.[0]?.user_id||null;
+      if(otherId){
+        const {data:p}=await db.from("profiles").select("full_name,username").eq("id",otherId).maybeSingle();
+        if(p)title=p.full_name||p.username||title;
+      }
+    }
+    const row=document.createElement("div");row.className="user";
+    const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent=conv.is_group?"G":"♥";
+    const info=document.createElement("div");info.className="user-info";
+    const name=document.createElement("strong");name.textContent=title;
+    const sub=document.createElement("small");sub.textContent=conv.is_group?"Groupe":"Discussion privée";
+    info.append(name,sub);
+    const pill=document.createElement("span");pill.className="pill";pill.textContent="Ouvrir";
+    row.append(avatar,info,pill);
+    row.addEventListener("click",async()=>{
+      await cleanRealtime();activeConversation=conv.id;$("chatTitle").textContent=title;
+      ["chatsPage","contactsPage","profilePage"].forEach(id=>$(id).classList.add("hidden"));
+      $("chatPanel").classList.remove("hidden");await loadMessages();subscribeMessages();
+    });
+    box.appendChild(row);
   }
-
-  box.appendChild(item);
- }
-
- box.scrollTop=box.scrollHeight;
 }
-
-window.sendMessage=async function(){
- const input=document.getElementById('messageInput');
- const content=input.value.trim();
-
- if(!content||!currentConversation)return;
-
- const {error}=await supabase.from('messages').insert({
-  conversation_id:currentConversation,
-  sender_id:currentUser.id,
-  content,
-  message_type:'text'
- });
-
- if(error){alert('Erreur : '+error.message);return;}
-
- input.value='';
- await loadMessages();
-};
-
-/* UN SEUL BOUTON POUR ENREGISTRER ET ARRÊTER */
-window.toggleRecording=async function(){
- const button=document.getElementById('recordButton');
- const recordStatus=document.getElementById('recordStatus');
-
- if(recorder && recorder.state==='recording'){
-  recorder.stop();
-  button.disabled=true;
-  recordStatus.textContent='Arrêt de l’enregistrement...';
-  return;
- }
-
- try{
-  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-  audioChunks=[];
-  audioBlob=null;
-
-  recorder=new MediaRecorder(stream);
-
-  recorder.ondataavailable=e=>{
-   if(e.data.size>0)audioChunks.push(e.data);
-  };
-
-  recorder.onstop=()=>{
-   audioBlob=new Blob(audioChunks,{type:recorder.mimeType});
-   stream.getTracks().forEach(track=>track.stop());
-
-   button.textContent='🎙️ Enregistrer un vocal';
-   button.disabled=false;
-
-   document.getElementById('sendAudioButton').disabled=false;
-   recordStatus.textContent='Vocal prêt à envoyer.';
-  };
-
-  recorder.start();
-
-  button.textContent='⏹ Arrêter l’enregistrement';
-  recordStatus.textContent='Enregistrement en cours...';
-  document.getElementById('sendAudioButton').disabled=true;
-
- }catch(error){
-  alert('Microphone inaccessible : '+error.message);
- }
-};
-
-window.sendAudio=async function(){
- if(!audioBlob||!currentConversation)return;
-
- const sendButton=document.getElementById('sendAudioButton');
- sendButton.disabled=true;
-
- const path=currentConversation+'/'+currentUser.id+'/'+Date.now()+'.webm';
-
- const {error:uploadError}=await supabase.storage
-  .from('voice-messages')
-  .upload(path,audioBlob,{contentType:audioBlob.type});
-
- if(uploadError){
-  alert('Erreur audio : '+uploadError.message);
-  sendButton.disabled=false;
-  return;
- }
-
- const {error}=await supabase.from('messages').insert({
-  conversation_id:currentConversation,
-  sender_id:currentUser.id,
-  content:path,
-  message_type:'audio'
- });
-
- if(error){
-  alert('Erreur message : '+error.message);
-  sendButton.disabled=false;
-  return;
- }
-
- audioBlob=null;
- document.getElementById('recordStatus').textContent='Vocal envoyé !';
- await loadMessages();
-};
-
-window.backToUsers=async function(){
- if(recorder&&recorder.state==='recording'){
-  recorder.stop();
- }
-
- if(channel){
-  await supabase.removeChannel(channel);
-  channel=null;
- }
-
- currentConversation=null;
- document.getElementById('conversation').style.display='none';
- document.getElementById('chat').style.display='block';
-};
-
-window.signup=async function(){
- const email=document.getElementById('email').value.trim();
- const password=document.getElementById('password').value;
-
- if(!email||password.length<6){
-  status('Vérifiez email et mot de passe (6 caractères minimum).');
-  return;
- }
-
- const {data,error}=await supabase.auth.signUp({
-  email,password,
-  options:{emailRedirectTo:window.location.href}
- });
-
- if(error){status(error.message);return;}
- if(data.session)await showChat(data.user);
- else status('Compte créé. Vérifiez votre email.');
-};
-
-window.signin=async function(){
- const email=document.getElementById('email').value.trim();
- const password=document.getElementById('password').value;
-
- const {data,error}=await supabase.auth.signInWithPassword({email,password});
-
- if(error){status(error.message);return;}
- await showChat(data.user);
-};
-
-window.logout=async function(){
- await supabase.auth.signOut();
- location.reload();
-};
-
-const {data:{session}}=await supabase.auth.getSession();
-
-if(session)await showChat(session.user);
-
-supabase.auth.onAuthStateChange((_event,session)=>{
- if(session){
-  currentUser=session.user;
-  showChat(session.user);
- }
-});
-</script>
-</body>
-</html>
+function subscribeMessages() {
+  if(!activeConversation)return;
+  messageChannel=db.channel("love-chat-"+activeConversation)
+    .on("postgres_changes",{event:"*",schema:"public",table:"messages",filter:"conversation_id=eq."+activeConversation},()=>queueMessageRefresh())
+    .subscribe(status=>{if(status==="CHANNEL_ERROR")notify("Connexion temps réel interrompue. Actualise la discussion.","error");});
+}
+function queueMessageRefresh() {
+  if(refreshQueued)return;refreshQueued=true;
+  setTimeout(()=>{refreshQueued=false;loadMessages();},250);
+}
+async function loadMessages() {
+  if(!activeConversation||loadingMessages)return;
+  loadingMessages=true;
+  const box=$("messages");
+  try{
+    const {data,error}=await db.from("messages").select("*").eq("conversation_id",activeConversation).order("created_at",{ascending:true});
+    if(error)throw error;
+    box.replaceChildren();
+    for(const msg of data||[]){
+      const bubble=document.createElement("div");
+      bubble.className="bubble"+(msg.sender_id===currentUser.id?" mine":"");
+      if(msg.message_type==="audio"){
+        const caption=document.createElement("div");caption.textContent="🎙️ Message vocal";bubble.appendChild(caption);
+        const {data:audioData,error:audioError}=await db.storage.from(BUCKET).createSignedUrl(msg.content,3600);
+        if(!audioError&&audioData?.signedUrl){const audio=document.c
