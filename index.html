@@ -38,9 +38,32 @@ label{display:block;color:var(--muted);font-size:13px;margin:12px 0 5px}input,te
 <section id="authView" class="card">
 <h1>Bienvenue sur LOVE ♥</h1><p>Connectez-vous, partagez et restez proches.</p>
 <div class="auth-grid">
-<div><h2>Connexion</h2><label for="loginEmail">Adresse e-mail</label><input id="loginEmail" type="email" autocomplete="email" placeholder="votre@email.com"><label for="loginPassword">Mot de passe</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Votre mot de passe"><button class="primary full" id="loginBtn" type="button">Se connecter</button><button class="secondary full" id="forgotPasswordBtn" type="button">Mot de passe oublié ?</button></div>
-<div><h2>Créer un compte</h2><label for="signupName">Nom complet</label><input id="signupName" autocomplete="name" placeholder="Votre nom"><label for="signupUsername">Nom d'utilisateur</label><input id="signupUsername" autocomplete="username" placeholder="ex. tounggang7"><label for="signupEmail">Adresse e-mail</label><input id="signupEmail" type="email" autocomplete="email" placeholder="votre@email.com"><label for="signupPassword">Mot de passe</label><input id="signupPassword" type="password" autocomplete="new-password" placeholder="Au moins 6 caractères"><button class="primary full" id="signupBtn" type="button">Créer mon compte</button></div>
-</div><p class="small">La confirmation par e-mail dépend des réglages d'authentification Supabase.</p>
+<div><h2>Connexion</h2><label for="loginEmail">Adresse e-mail</label><input id="loginEmail" type="email" autocomplete="email" placeholder="votre@email.com"><label for="loginPassword">Mot de passe</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Votre mot de passe"><button class="primary full" id="loginBtn" type="button">Se connecter</button><button class="secondary full" id="forgotPasswordBtn" type=
+<div>
+  <button class="primary full" id="showSignupBtn" type="button">
+    Créer un compte
+  </button>
+
+  <div id="signupFields" class="hidden">
+    <h2>Créer un compte</h2>
+
+    <label for="signupName">Nom complet</label>
+    <input id="signupName" autocomplete="name" placeholder="Votre nom">
+
+    <label for="signupUsername">Nom d'utilisateur</label>
+    <input id="signupUsername" autocomplete="username" placeholder="ex. tounggang7">
+
+    <label for="signupEmail">Adresse e-mail</label>
+    <input id="signupEmail" type="email" autocomplete="email" placeholder="votre@email.com">
+
+    <label for="signupPassword">Mot de passe</label>
+    <input id="signupPassword" type="password" autocomplete="new-password" placeholder="Au moins 6 caractères">
+
+    <button class="primary full" id="signupBtn" type="button">
+      Valider l'inscription
+    </button>
+  </div>
+</div>
 </section>
 <section id="appView" class="hidden">
 <div class="card"><div class="row" style="justify-content:space-between"><div><h2 id="welcomeName">Bonjour</h2><div class="small" id="myUsername"></div></div><button class="secondary" id="logoutBtn" type="button">Déconnexion</button></div></div>
