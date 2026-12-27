@@ -1,6 +1,6 @@
 
-const CACHE_NAME="love-messenger-v2";
-const STATIC_ASSETS=["./","./index.html","./style.css","./app.js","./sw.js"];
+const CACHE_NAME="love-messenger-v4";
+const STATIC_ASSETS=["./","./index.html","./style.css","./config.js","./app.js","./sw-register.js","./manifest.json","./assets/love-icon.svg","./sw.js"];
 
 self.addEventListener("install",(event)=>{
  event.waitUntil(caches.open(CACHE_NAME).then((cache)=>cache.addAll(STATIC_ASSETS)).then(()=>self.skipWaiting()));
