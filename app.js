@@ -10,6 +10,10 @@ let currentUser=null,myProfile=null,activeConversation=null;
 let messageChannel=null,readChannel=null,reactionChannel=null,recorder=null,recordingStream=null,audioChunks=[],pendingAudio=null;
 let contactsCache=[],loadingMessages=false,refreshQueued=false,presenceChannel=null,typingChannel=null,typingTimer=null,typingHideTimer=null;
 let onlineUserIds=new Set(),reactionSchemaWarningShown=false;
+let savedContacts=new Set(),showArchived=false,isGroupChat=false,recoveryPending=location.hash.includes("type=recovery");
+const bubbleCache=new Map(),urlCache=new Map();
+const PUSH_FUNCTION="smooth-processor";
+const FILE_TYPES={jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",gif:"image/gif",mp4:"video/mp4",webm:"video/webm","3gp":"video/3gpp",mov:"video/quicktime",mp3:"audio/mpeg",m4a:"audio/mp4",pdf:"application/pdf",txt:"text/plain",csv:"text/csv",zip:"application/zip",doc:"application/msword",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",xls:"application/vnd.ms-excel",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",ppt:"application/vnd.ms-powerpoint",pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",odt:"application/vnd.oasis.opendocument.text"};
 const REACTIONS=["❤️","😂","👍","😮","😢"];
 
 function escapeHtml(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -18,7 +22,7 @@ function setConnected(on){$("connectionState").textContent=on?"Connecté":"Hors 
 function showPage(page){["chatsPage","contactsPage","profilePage","settingsPage"].forEach(id=>$(id).classList.toggle("hidden",id!==page));$("chatPanel").classList.add("hidden");document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.page===page));}
 function showApp(){$("authView").classList.add("hidden");$("appView").classList.remove("hidden");$("bottomNav").classList.remove("hidden");showPage("chatsPage");}
 function showAuth(){$("authView").classList.remove("hidden");$("appView").classList.add("hidden");$("bottomNav").classList.add("hidden");$("chatPanel").classList.add("hidden");}
-async function cleanRealtime(){for(const ch of [messageChannel,readChannel,reactionChannel,typingChannel])if(ch)await db.removeChannel(ch);messageChannel=null;readChannel=null;reactionChannel=null;typingChannel=null;$("typingHint").textContent="";}
+async function cleanRealtime(){resetRecording();bubbleCache.clear();$("messages").replaceChildren();for(const ch of [messageChannel,readChannel,reactionChannel,typingChannel])if(ch)await db.removeChannel(ch);messageChannel=null;readChannel=null;reactionChannel=null;typingChannel=null;$("typingHint").textContent="";}
 function updatePresenceDisplay(){
  renderContacts(contactsCache);
  const otherId=activeConversation?$("chatPanel").dataset.otherUserId:null;
@@ -53,27 +57,69 @@ async function loadMyProfile(){
  $("profileDisplayName").textContent=myProfile.full_name||"Membre";$("profileDisplayUsername").textContent="@"+(myProfile.username||"");
  const preview=$("profileAvatarPreview");preview.replaceChildren();if(myProfile.avatar_url){const img=document.createElement("img");img.className="avatar";img.src=myProfile.avatar_url;img.alt="Photo de profil";img.onerror=()=>{preview.textContent="♥";};preview.appendChild(img);}else preview.textContent=(myProfile.full_name||myProfile.username||"♥").slice(0,1).toUpperCase();
 }
-async function enterApp(user){currentUser=user;try{await loadMyProfile();showApp();await loadContacts();await loadConversations();await startPresence();setConnected(true);recordEvent("Connexion réussie");}catch(e){notify("Erreur de chargement : "+e.message,"error");}}
+async function enterApp(user){currentUser=user;try{await loadMyProfile();showApp();await loadContacts();await loadConversations();await startPresence();setConnected(true);recordEvent("Connexion réussie");
+ if(recoveryPending)showRecovery();else await openFromLink(location.href);
+ if(getSettings().notificationsEnabled&&window.Notification?.permission==="granted")enablePush().catch(e=>console.warn(e.message));}catch(e){notify("Erreur de chargement : "+e.message,"error");}}
+function showRecovery(){recoveryPending=false;showPage("profilePage");$("newPassword").focus();notify("Choisis ton nouveau mot de passe ci-dessous.","ok");}
+async function openFromLink(href){
+ const id=new URL(href,location.href).searchParams.get("conversation");if(!id)return;history.replaceState(null,"",location.pathname);
+ const {data:conv}=await db.from("conversations").select("id,name,is_group").eq("id",id).maybeSingle();if(!conv)return;
+ if(!conv.is_group){const {data:m}=await db.from("conversation_members").select("user_id").eq("conversation_id",id).neq("user_id",currentUser.id).limit(1);const p=contactsCache.find(c=>c.id===m?.[0]?.user_id);conv._otherUserId=m?.[0]?.user_id;conv._title=p?.full_name||p?.username||"Discussion privée";}
+ await openConversationFromList(conv);
+}
 async function loadContacts(){
- const {data,error}=await db.from("profiles").select("id,username,full_name,avatar_url").neq("id",currentUser.id).order("username");if(error){$("contactList").textContent="Erreur : "+error.message;return;}contactsCache=data||[];renderContacts(contactsCache);
+ const [{data,error},saved]=await Promise.all([db.from("profiles").select("id,username,full_name,avatar_url").neq("id",currentUser.id).order("username"),db.from("contacts").select("contact_id").eq("user_id",currentUser.id)]);
+ if(error){$("contactList").textContent="Erreur : "+error.message;return;}contactsCache=data||[];savedContacts=new Set((saved.data||[]).map(x=>x.contact_id));filterContacts();
+}
+function filterContacts(){const q=$("contactSearch").value.toLowerCase().trim().replace(/^@/,"");renderContacts(contactsCache.filter(p=>(p.username||"").toLowerCase().includes(q)||(p.full_name||"").toLowerCase().includes(q)));}
+function smallButton(label,title,action){const b=document.createElement("button");b.type="button";b.className="mini";b.textContent=label;b.title=title;b.setAttribute("aria-label",title);b.addEventListener("click",e=>{e.stopPropagation();action();});return b;}
+async function toggleContact(id){
+ const {error}=savedContacts.has(id)?await db.from("contacts").delete().eq("user_id",currentUser.id).eq("contact_id",id):await db.from("contacts").insert({user_id:currentUser.id,contact_id:id});
+ if(error){notify("Contact non modifié : "+error.message,"error");return;}await loadContacts();
 }
 function renderContacts(items){
  const box=$("contactList");box.replaceChildren();if(!items.length){box.innerHTML='<div class="empty">Aucun autre utilisateur trouvé.</div>';return;}
- items.forEach(p=>{ const row=document.createElement("div");row.className="user";const av=document.createElement("div");av.className="avatar";av.textContent=(p.full_name||p.username||"?").slice(0,1).toUpperCase();
+ [...items].sort((a,b)=>savedContacts.has(b.id)-savedContacts.has(a.id)).forEach(p=>{const row=document.createElement("div");row.className="user";const av=document.createElement("div");av.className="avatar";av.textContent=(p.full_name||p.username||"?").slice(0,1).toUpperCase();
  if(p.avatar_url){const img=document.createElement("img");img.className="avatar";img.src=p.avatar_url;img.alt="";img.onerror=()=>img.replaceWith(av);row.appendChild(img);}else row.appendChild(av);
- const info=document.createElement("div");info.className="user-info";const name=document.createElement("strong");name.textContent=p.full_name||p.username||"Utilisateur";const uname=document.createElement("small");uname.textContent="@"+(p.username||"");info.append(name,uname);const pill=document.createElement("span");pill.className="pill";pill.textContent=onlineUserIds.has(p.id)?"En ligne":"Écrire";row.append(info,pill);row.addEventListener("click",()=>openPrivateChat(p));box.appendChild(row);});
+ const info=document.createElement("div");info.className="user-info";const name=document.createElement("strong");name.textContent=p.full_name||p.username||"Utilisateur";const uname=document.createElement("small");uname.textContent="@"+(p.username||"")+(onlineUserIds.has(p.id)?" · En ligne":"");info.append(name,uname);
+ const saved=savedContacts.has(p.id);row.append(info,smallButton(saved?"★":"☆",saved?"Retirer des contacts":"Ajouter aux contacts",()=>toggleContact(p.id)));row.addEventListener("click",()=>openPrivateChat(p));box.appendChild(row);});
 }
 async function openPrivateChat(profile){
  notify("Ouverture de la discussion…");const {data,error}=await db.rpc("create_private_conversation",{target_user_id:profile.id});if(error){notify("Impossible d'ouvrir la discussion : "+error.message,"error");return;}if(!data){notify("La discussion n'a pas été créée.","error");return;}
  await openConversationFromList({id:data,name:profile.full_name||profile.username||"Discussion privée",is_group:false,_otherUserId:profile.id});
 }
+async function setPreference(conversationId,current,changes){
+ const {error}=await db.from("conversation_preferences").upsert({user_id:currentUser.id,conversation_id:conversationId,pinned:current.pinned,archived:current.archived,...changes},{onConflict:"user_id,conversation_id"});
+ if(error){notify("Réglage non enregistré : "+error.message,"error");return;}await loadConversations();
+}
+async function toggleMute(conversationId,muted){
+ const {error}=muted?await db.from("push_mutes").delete().eq("user_id",currentUser.id).eq("conversation_id",conversationId):await db.from("push_mutes").insert({user_id:currentUser.id,conversation_id:conversationId});
+ if(error){notify("Sourdine non modifiée : "+error.message,"error");return;}notify(muted?"Notifications réactivées.":"Discussion en sourdine.","ok");await loadConversations();
+}
 async function loadConversations(){
- const box=$("chatList");box.textContent="Chargement des discussions…";const {data:members,error}=await db.from("conversation_members").select("conversation_id").eq("user_id",currentUser.id);if(error){box.textContent="Erreur : "+error.message;return;}
+ const box=$("chatList");if(!box.children.length)box.textContent="Chargement des discussions…";
+ const {data:members,error}=await db.from("conversation_members").select("conversation_id").eq("user_id",currentUser.id);if(error){box.textContent="Erreur : "+error.message;return;}
  const ids=[...new Set((members||[]).map(x=>x.conversation_id))];if(!ids.length){box.innerHTML='<div class="empty">Aucune discussion. Ouvre Contacts pour commencer.</div>';return;}
- const {data:convs,error:convError}=await db.from("conversations").select("id,name,is_group,created_at").in("id",ids).order("created_at",{ascending:false});if(convError){box.textContent="Erreur : "+convError.message;return;}box.replaceChildren();
- for(const conv of convs||[]){let title=conv.name||(conv.is_group?"Groupe":"Discussion privée"),otherUserId=null;
-  if(!conv.is_group){const {data:others}=await db.from("conversation_members").select("user_id").eq("conversation_id",conv.id).neq("user_id",currentUser.id).limit(1);otherUserId=others?.[0]?.user_id||null;if(otherUserId){const {data:p}=await db.from("profiles").select("full_name,username").eq("id",otherUserId).maybeSingle();if(p)title=p.full_name||p.username||title;}}
-  const row=document.createElement("div");row.className="user";const av=document.createElement("div");av.className="avatar";av.textContent=conv.is_group?"G":"♥";const info=document.createElement("div");info.className="user-info";const name=document.createElement("strong");name.textContent=title;const sub=document.createElement("small");sub.textContent=conv.is_group?"Groupe":"Discussion privée";info.append(name,sub);const pill=document.createElement("span");pill.className="pill";pill.textContent="Ouvrir";row.append(av,info,pill);row.addEventListener("click",()=>openConversationFromList({...conv,_title:title,_otherUserId:otherUserId}));box.appendChild(row);
+ const [{data:convs,error:convError},others,prefs,mutes,recent]=await Promise.all([
+  db.from("conversations").select("id,name,is_group,created_at").in("id",ids),
+  db.from("conversation_members").select("conversation_id,user_id").in("conversation_id",ids).neq("user_id",currentUser.id),
+  db.from("conversation_preferences").select("conversation_id,pinned,archived").eq("user_id",currentUser.id),
+  db.from("push_mutes").select("conversation_id").eq("user_id",currentUser.id),
+  db.from("messages").select("conversation_id,created_at").in("conversation_id",ids).order("created_at",{ascending:false}).limit(300)]);
+ if(convError){box.textContent="Erreur : "+convError.message;return;}
+ const otherByConv=new Map((others.data||[]).map(m=>[m.conversation_id,m.user_id]));
+ const {data:people}=await db.from("profiles").select("id,full_name,username").in("id",[...new Set(otherByConv.values())]);
+ const names=new Map((people||[]).map(p=>[p.id,p.full_name||p.username]));
+ const prefMap=new Map((prefs.data||[]).map(p=>[p.conversation_id,p])),muted=new Set((mutes.data||[]).map(m=>m.conversation_id)),last=new Map();
+ for(const m of recent.data||[])if(!last.has(m.conversation_id))last.set(m.conversation_id,m.created_at);
+ const pref=id=>prefMap.get(id)||{pinned:false,archived:false},when=c=>Date.parse(last.get(c.id)||c.created_at);
+ const list=(convs||[]).filter(c=>pref(c.id).archived===showArchived).sort((a,b)=>pref(b.id).pinned-pref(a.id).pinned||when(b)-when(a));
+ box.replaceChildren();if(!list.length)box.innerHTML='<div class="empty">'+(showArchived?"Aucune discussion archivée.":"Aucune discussion active.")+'</div>';
+ for(const conv of list){const p=pref(conv.id),isMuted=muted.has(conv.id),otherUserId=conv.is_group?null:otherByConv.get(conv.id)||null;
+  const title=conv.is_group?(conv.name||"Groupe"):(names.get(otherUserId)||"Discussion privée");
+  const row=document.createElement("div");row.className="user";const av=document.createElement("div");av.className="avatar";av.textContent=conv.is_group?"G":"♥";const info=document.createElement("div");info.className="user-info";const name=document.createElement("strong");name.textContent=(p.pinned?"📌 ":"")+title;const sub=document.createElement("small");sub.textContent=(conv.is_group?"Groupe":"Discussion privée")+(isMuted?" · 🔕":"");info.append(name,sub);
+  row.append(av,info,smallButton("📌",p.pinned?"Désépingler":"Épingler",()=>setPreference(conv.id,p,{pinned:!p.pinned})),smallButton(isMuted?"🔔":"🔕",isMuted?"Réactiver le son":"Mettre en sourdine",()=>toggleMute(conv.id,isMuted)),smallButton(p.archived?"📤":"🗄",p.archived?"Désarchiver":"Archiver",()=>setPreference(conv.id,p,{archived:!p.archived})));
+  row.addEventListener("click",()=>openConversationFromList({...conv,_title:title,_otherUserId:otherUserId}));box.appendChild(row);
  }
 }
 async function createGroup(){
@@ -85,14 +131,21 @@ async function createGroup(){
  notify("Groupe créé.","ok");await loadConversations();await openConversationFromList({id:data,name:groupName.trim(),is_group:true});
 }
 async function openConversationFromList(conv){
- await cleanRealtime();activeConversation=conv.id;$("chatPanel").dataset.otherUserId=conv._otherUserId||"";$("chatTitle").textContent=conv._title||conv.name||"Groupe";["chatsPage","contactsPage","profilePage"].forEach(id=>$(id).classList.add("hidden"));$("chatPanel").classList.remove("hidden");updatePresenceDisplay();await loadMessages();subscribeMessages();
+ await cleanRealtime();activeConversation=conv.id;isGroupChat=Boolean(conv.is_group);$("chatPanel").dataset.otherUserId=conv._otherUserId||"";$("chatTitle").textContent=conv._title||conv.name||"Groupe";["chatsPage","contactsPage","profilePage","settingsPage"].forEach(id=>$(id).classList.add("hidden"));$("chatPanel").classList.remove("hidden");updatePresenceDisplay();await loadMessages();subscribeMessages();
+}
+async function insertMessage(row){
+ const {data,error}=await db.from("messages").insert(row).select("id").single();
+ if(!error&&data)db.functions.invoke(PUSH_FUNCTION,{body:{message_id:data.id}}).catch(e=>console.warn("Push:",e.message));
+ return {error};
 }
 async function sendMedia(file){
- if(!file||!activeConversation)return;if(file.size>10*1024*1024){notify("Fichier trop volumineux : maximum 10 Mo.","error");return;}
- const allowed=["image/jpeg","image/png","image/webp","image/gif","application/pdf","text/plain","application/zip"];if(!allowed.includes(file.type)){notify("Format non pris en charge. Utilise une image, un PDF, un fichier texte ou ZIP.","error");return;}
- const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-80)||"fichier",path=activeConversation+"/"+currentUser.id+"/"+Date.now()+"_"+safeName;notify("Envoi du fichier…");
- const {error:uploadError}=await db.storage.from(MEDIA_BUCKET).upload(path,file,{contentType:file.type,upsert:false});if(uploadError){notify("Échec de l'envoi : "+uploadError.message,"error");return;}
- const type=file.type.startsWith("image/")?"image":"file";const {error}=await db.from("messages").insert({conversation_id:activeConversation,sender_id:currentUser.id,content:path,message_type:type});if(error){notify("Fichier envoyé, mais message non enregistré : "+error.message,"error");return;}notify("Fichier envoyé.","ok");await loadMessages();
+ if(!file||!activeConversation)return;const conversationId=activeConversation;
+ if(file.size>10*1024*1024){notify("Fichier trop volumineux : maximum 10 Mo.","error");return;}
+ const ext=(file.name.split(".").pop()||"").toLowerCase(),mime=FILE_TYPES[ext];
+ if(!mime){notify("Format non pris en charge : photo, vidéo, audio, PDF, document Office, texte ou ZIP.","error");return;}
+ const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-80)||"fichier",path=conversationId+"/"+currentUser.id+"/"+Date.now()+"_"+safeName;notify("Envoi du fichier…");
+ const {error:uploadError}=await db.storage.from(MEDIA_BUCKET).upload(path,file,{contentType:mime,upsert:false});if(uploadError){notify("Échec de l'envoi : "+uploadError.message,"error");return;}
+ const {error}=await insertMessage({conversation_id:conversationId,sender_id:currentUser.id,content:path,message_type:mime.startsWith("image/")?"image":"file"});if(error){notify("Fichier envoyé, mais message non enregistré : "+error.message,"error");return;}notify("Fichier envoyé.","ok");await loadMessages();
 }
 async function markMessagesRead(messages){
  if(!getSettings().privacyReadReceipts)return;
@@ -120,16 +173,56 @@ async function loadMessages(){
   if(activeConversation!==conversationAtStart)return;
   await markMessagesRead(data||[]);const ownIds=(data||[]).filter(m=>m.sender_id===currentUser.id).map(m=>m.id);let readSet=new Set();
   if(ownIds.length){const {data:reads,error:readError}=await db.from("message_reads").select("message_id").in("message_id",ownIds);if(!readError)readSet=new Set((reads||[]).map(r=>r.message_id));}
-  box.replaceChildren();
-  for(const msg of data||[]){const bubble=document.createElement("div");bubble.className="bubble"+(msg.sender_id===currentUser.id?" mine":"");
-   if(msg.message_type==="audio"){const caption=document.createElement("div");caption.textContent="🎙️ Message vocal";bubble.appendChild(caption);const {data:audioData,error:audioError}=await db.storage.from(VOICE_BUCKET).createSignedUrl(msg.content,3600);if(!audioError&&audioData?.signedUrl){const audio=document.createElement("audio");audio.controls=true;audio.preload="none";audio.src=audioData.signedUrl;bubble.appendChild(audio);}else{const u=document.createElement("small");u.textContent="Vocal indisponible";bubble.appendChild(u);}}
-   else if(msg.message_type==="image"||msg.message_type==="file"){const {data:fileData,error:fileError}=await db.storage.from(MEDIA_BUCKET).createSignedUrl(msg.content,3600);if(!fileError&&fileData?.signedUrl){if(msg.message_type==="image"){const img=document.createElement("img");img.src=fileData.signedUrl;img.alt="Image reçue";img.loading="lazy";bubble.appendChild(img);}else{const a=document.createElement("a");a.href=fileData.signedUrl;a.target="_blank";a.rel="noopener";a.textContent="📎 Ouvrir le fichier";bubble.appendChild(a);}}else{const u=document.createElement("small");u.textContent="Fichier indisponible";bubble.appendChild(u);}}
-   else{const content=document.createElement("div");content.textContent=msg.content||"";bubble.appendChild(content);}
-   const meta=document.createElement("div");meta.className="message-meta";const time=document.createElement("small");time.textContent=new Date(msg.created_at).toLocaleString("fr-FR",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"});meta.appendChild(time);
-   if(msg.sender_id===currentUser.id){const tick=document.createElement("span");tick.className="readmark";tick.textContent=readSet.has(msg.id)?"✓✓":"✓";tick.title=readSet.has(msg.id)?"Lu":"Envoyé";meta.appendChild(tick);}bubble.appendChild(meta);renderMessageReactions(bubble,msg,reactionsByMessage.get(msg.id)||[]);box.appendChild(bubble);
+  const nodes=[];
+  for(const msg of data||[]){
+   const reactions=reactionsByMessage.get(msg.id)||[];
+   const signature=JSON.stringify([msg.content,msg.edited_at,msg.deleted_at,readSet.has(msg.id),reactions.map(r=>r.user_id+r.reaction).sort()]);
+   let cached=bubbleCache.get(msg.id);
+   if(!cached||cached.signature!==signature){cached={signature,node:await buildBubble(msg,readSet.has(msg.id),reactions)};bubbleCache.set(msg.id,cached);}
+   nodes.push(cached.node);
   }
-  box.scrollTop=box.scrollHeight;
+  if(activeConversation!==conversationAtStart)return;
+  const atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<80,before=box.childElementCount;
+  // Ne déplace que ce qui a changé, pour ne pas couper un vocal en cours de lecture.
+  nodes.forEach((node,i)=>{if(box.children[i]!==node){if(box.children[i]&&!nodes.includes(box.children[i]))box.children[i].replaceWith(node);else box.insertBefore(node,box.children[i]||null);}});
+  while(box.childElementCount>nodes.length)box.lastElementChild.remove();
+  if(atBottom||before!==nodes.length)box.scrollTop=box.scrollHeight;
  }catch(e){box.textContent="Erreur de lecture : "+e.message;}finally{loadingMessages=false;if(refreshQueued){refreshQueued=false;queueMessageRefresh();}}
+}
+async function signedUrl(bucket,path){
+ const key=bucket+"/"+path,hit=urlCache.get(key);if(hit&&hit.expires>Date.now())return hit.url;
+ const {data,error}=await db.storage.from(bucket).createSignedUrl(path,3600);if(error||!data?.signedUrl)return null;
+ urlCache.set(key,{url:data.signedUrl,expires:Date.now()+3000000});return data.signedUrl;
+}
+async function buildBubble(msg,isRead,reactions){
+ const mine=msg.sender_id===currentUser.id,bubble=document.createElement("div");bubble.className="bubble"+(mine?" mine":"");
+ const add=(tag,props)=>{const el=Object.assign(document.createElement(tag),props);bubble.appendChild(el);return el;};
+ if(isGroupChat&&!mine){const p=contactsCache.find(c=>c.id===msg.sender_id);add("strong",{className:"sender",textContent:p?.full_name||p?.username||"Membre"});}
+ if(msg.deleted_at)add("em",{className:"muted",textContent:"Message supprimé"});
+ else if(msg.message_type==="audio"){add("div",{textContent:"🎙️ Message vocal"});const url=await signedUrl(VOICE_BUCKET,msg.content);if(url)add("audio",{controls:true,preload:"metadata",src:url});else add("small",{textContent:"Vocal indisponible"});}
+ else if(msg.message_type==="image"||msg.message_type==="file"){
+  const url=await signedUrl(MEDIA_BUCKET,msg.content),name=msg.content.split("/").pop().replace(/^\d+_/,""),ext=name.split(".").pop().toLowerCase();
+  if(!url)add("small",{textContent:"Fichier indisponible"});
+  else{
+   if(msg.message_type==="image")add("img",{src:url,alt:name});
+   else if((FILE_TYPES[ext]||"").startsWith("video/"))add("video",{controls:true,preload:"metadata",src:url,playsInline:true});
+   else if((FILE_TYPES[ext]||"").startsWith("audio/"))add("audio",{controls:true,preload:"metadata",src:url});
+   add("a",{href:url+"&download="+encodeURIComponent(name),target:"_blank",rel:"noopener",textContent:"📎 Télécharger "+name});
+  }
+ }else add("div",{textContent:msg.content||""});
+ const meta=add("div",{className:"message-meta"});const time=document.createElement("small");time.textContent=(msg.edited_at&&!msg.deleted_at?"modifié · ":"")+new Date(msg.created_at).toLocaleString("fr-FR",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"});meta.appendChild(time);
+ if(mine){const tick=document.createElement("span");tick.className="readmark";tick.textContent=isRead?"✓✓":"✓";tick.title=isRead?"Lu":"Envoyé";meta.appendChild(tick);
+  if(!msg.deleted_at){if(msg.message_type==="text")meta.appendChild(smallButton("✏️","Modifier",()=>editMessage(msg)));meta.appendChild(smallButton("🗑","Supprimer",()=>deleteMessage(msg.id)));}}
+ if(!msg.deleted_at)renderMessageReactions(bubble,msg,reactions);
+ return bubble;
+}
+async function editMessage(msg){
+ const text=prompt("Modifier le message :",msg.content);if(text===null||!text.trim()||text.trim()===msg.content)return;
+ const {error}=await db.rpc("edit_message",{p_message_id:msg.id,p_content:text});if(error){notify("Modification impossible : "+error.message,"error");return;}queueMessageRefresh();
+}
+async function deleteMessage(id){
+ if(!confirm("Supprimer ce message pour tous ?"))return;
+ const {error}=await db.rpc("delete_message",{p_message_id:id});if(error){notify("Suppression impossible : "+error.message,"error");return;}queueMessageRefresh();
 }
 function renderMessageReactions(bubble,message,reactions){
  const counts=new Map();
@@ -163,44 +256,55 @@ async function toggleMessageReaction(messageId,reaction){
 }
 async function sendText(){
  const input=$("messageInput"),content=input.value.trim();if(!content||!activeConversation||!currentUser)return;$("sendBtn").disabled=true;
- try{const {error}=await db.from("messages").insert({conversation_id:activeConversation,sender_id:currentUser.id,content,message_type:"text"});if(error)throw error;input.value="";await loadMessages();}
+ try{const {error}=await insertMessage({conversation_id:activeConversation,sender_id:currentUser.id,content,message_type:"text"});if(error)throw error;input.value="";await loadMessages();}
  catch(e){notify("Erreur d'envoi : "+e.message,"error");}finally{$("sendBtn").disabled=false;}
 }
+// Bouton principal : Enregistrer → Arrêter → Envoyer.
+function setRecordUi(state,hint){
+ const main=$("recordBtn"),pause=$("pauseBtn"),cancel=$("cancelVoiceBtn");
+ main.disabled=state==="busy";main.className=state==="ready"?"primary":"secondary";
+ main.textContent={idle:"🎙️ Enregistrer un vocal",recording:"⏹ Arrêter",paused:"⏹ Arrêter",ready:"➤ Envoyer le vocal",busy:"Patiente…"}[state];
+ pause.classList.toggle("hidden",state!=="recording"&&state!=="paused");pause.textContent=state==="paused"?"▶ Reprendre":"⏸ Pause";
+ cancel.classList.toggle("hidden",state==="idle"||state==="busy");$("voicePreview").classList.toggle("hidden",state!=="ready");$("recordHint").textContent=hint||"";
+}
+function resetRecording(hint){
+ if(recorder){recorder.onstop=null;recorder.ondataavailable=null;if(recorder.state!=="inactive")recorder.stop();recorder=null;}
+ stopTracks();audioChunks=[];pendingAudio=null;const preview=$("voicePreview");if(preview.src)URL.revokeObjectURL(preview.src);preview.removeAttribute("src");setRecordUi("idle",hint);
+}
+function togglePause(){
+ if(recorder?.state==="recording"){recorder.pause();setRecordUi("paused","En pause.");}
+ else if(recorder?.state==="paused"){recorder.resume();setRecordUi("recording","Enregistrement en cours…");}
+}
 async function toggleRecording(){
- const button=$("recordBtn"),hint=$("recordHint");
- // Un seul bouton : Enregistrer → Pause → Envoyer. En cas d'échec, il devient Réessayer.
- if(pendingAudio&&!recorder){await sendAudio();return;}
- if(recorder&&recorder.state==="recording"){
-  recorder.pause();button.disabled=false;button.className="primary";button.textContent="➤ Envoyer le vocal";hint.textContent="Pause. Appuie encore une fois pour envoyer le vocal.";return;
- }
- if(recorder&&recorder.state==="paused"){
-  button.disabled=true;button.textContent="Préparation…";hint.textContent="Préparation du vocal…";recorder.stop();return;
- }
+ if(pendingAudio){await sendAudio();return;}
+ if(recorder){setRecordUi("busy","Préparation du vocal…");recorder.stop();return;}
  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){notify("Enregistrement vocal non pris en charge. Ouvre LOVE Messenger en HTTPS avec Chrome.","error");return;}
  if(!activeConversation||!currentUser){notify("Ouvre d'abord une discussion.","error");return;}
+ setRecordUi("busy");const conversationAtStart=activeConversation;
  try{
-  recordingStream=await navigator.mediaDevices.getUserMedia({audio:true});audioChunks=[];pendingAudio=null;
-  let opts={};if(MediaRecorder.isTypeSupported("audio/webm;codecs=opus"))opts.mimeType="audio/webm;codecs=opus";else if(MediaRecorder.isTypeSupported("audio/webm"))opts.mimeType="audio/webm";
-  recorder=new MediaRecorder(recordingStream,opts);
-  const activeRecorder=recorder;
-  activeRecorder.ondataavailable=e=>{if(e.data?.size)audioChunks.push(e.data);};
-  activeRecorder.onerror=()=>{stopTracks();recorder=null;button.disabled=false;button.className="secondary";button.textContent="🎙️ Enregistrer un vocal";hint.textContent="Erreur d'enregistrement. Réessaie.";};
-  activeRecorder.onstop=async()=>{
-   const mime=activeRecorder.mimeType||"audio/webm";pendingAudio=new Blob(audioChunks,{type:mime});stopTracks();recorder=null;
-   if(pendingAudio.size){await sendAudio();}
-   else{button.disabled=false;button.className="secondary";button.textContent="🎙️ Enregistrer un vocal";hint.textContent="Aucun son enregistré.";}
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  if(activeConversation!==conversationAtStart){stream.getTracks().forEach(t=>t.stop());setRecordUi("idle");return;}
+  recordingStream=stream;audioChunks=[];
+  const mimeType=["audio/webm;codecs=opus","audio/webm","audio/mp4"].find(t=>MediaRecorder.isTypeSupported(t));
+  const active=new MediaRecorder(stream,mimeType?{mimeType}:{});recorder=active;
+  active.ondataavailable=e=>{if(e.data?.size)audioChunks.push(e.data);};
+  active.onerror=()=>resetRecording("Erreur d'enregistrement. Réessaie.");
+  active.onstop=()=>{
+   const blob=new Blob(audioChunks,{type:active.mimeType||"audio/webm"});stopTracks();recorder=null;
+   if(!blob.size){resetRecording("Aucun son enregistré.");return;}
+   pendingAudio=blob;$("voicePreview").src=URL.createObjectURL(blob);setRecordUi("ready","Écoute, puis envoie ou annule.");
   };
-  activeRecorder.start();button.className="secondary";button.textContent="⏸ Pause";hint.textContent="Enregistrement en cours… Appuie pour mettre en pause, puis encore une fois pour envoyer.";
- }catch(e){stopTracks();recorder=null;button.disabled=false;button.className="secondary";button.textContent="🎙️ Enregistrer un vocal";notify("Microphone inaccessible : "+e.message,"error");}
+  active.start();setRecordUi("recording","Enregistrement en cours…");
+ }catch(e){resetRecording();notify("Microphone inaccessible : "+e.message,"error");}
 }
 async function sendAudio(){
- if(!pendingAudio||!activeConversation||!currentUser)return;const button=$("recordBtn");button.disabled=true;button.className="secondary";button.textContent="Envoi…";$("recordHint").textContent="Envoi du vocal…";
- const path=activeConversation+"/"+currentUser.id+"/"+Date.now()+"."+(pendingAudio.type.includes("mp4")?"m4a":"webm");
+ if(!pendingAudio||!activeConversation||!currentUser)return;const blob=pendingAudio,conversationId=activeConversation;setRecordUi("busy","Envoi du vocal…");
+ const path=conversationId+"/"+currentUser.id+"/"+Date.now()+"."+(blob.type.includes("mp4")?"m4a":"webm");
  try{
-  const {error:uploadError}=await db.storage.from(VOICE_BUCKET).upload(path,pendingAudio,{contentType:pendingAudio.type||"audio/webm",upsert:false});if(uploadError)throw uploadError;
-  const {error}=await db.from("messages").insert({conversation_id:activeConversation,sender_id:currentUser.id,content:path,message_type:"audio"});if(error){await db.storage.from(VOICE_BUCKET).remove([path]);throw error;}
-  pendingAudio=null;button.disabled=false;button.className="secondary";button.textContent="🎙️ Enregistrer un vocal";$("recordHint").textContent="Vocal envoyé !";await loadMessages();
- }catch(e){notify("Erreur d'envoi audio : "+e.message,"error");button.disabled=false;button.className="primary";button.textContent="↻ Réessayer l'envoi";$("recordHint").textContent="Le vocal est conservé. Appuie sur Réessayer pour le renvoyer.";}
+  const {error:uploadError}=await db.storage.from(VOICE_BUCKET).upload(path,blob,{contentType:blob.type.split(";")[0],upsert:false});if(uploadError)throw uploadError;
+  const {error}=await insertMessage({conversation_id:conversationId,sender_id:currentUser.id,content:path,message_type:"audio"});if(error)throw error;
+  resetRecording("Vocal envoyé !");await loadMessages();
+ }catch(e){notify("Erreur d'envoi audio : "+e.message,"error");if(pendingAudio===blob)setRecordUi("ready","Le vocal est conservé. Appuie pour réessayer.");}
 }
 async function saveProfile(){
  if(!db){notify("Supabase est indisponible.","error");return;}
@@ -216,7 +320,7 @@ async function saveProfile(){
 async function resetPassword(){
  if(!db){notify("Supabase est indisponible.","error");return;}
  const email=$("loginEmail").value.trim();if(!email){notify("Saisis d'abord ton adresse e-mail dans le champ Connexion.","error");return;}
- $("forgotPasswordBtn").disabled=true;try{const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.href});if(error)throw error;notify("E-mail de réinitialisation envoyé si cette adresse existe. Vérifie ta boîte de réception.","ok");}catch(e){notify("Impossible d'envoyer le lien : "+e.message,"error");}finally{$("forgotPasswordBtn").disabled=false;}
+ $("forgotPasswordBtn").disabled=true;try{const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;notify("E-mail de réinitialisation envoyé si cette adresse existe. Vérifie ta boîte de réception.","ok");}catch(e){notify("Impossible d'envoyer le lien : "+e.message,"error");}finally{$("forgotPasswordBtn").disabled=false;}
 }
 async function changePassword(){
  if(!db){notify("Supabase est indisponible.","error");return;}
@@ -239,20 +343,45 @@ async function signup(){
  if(!db){notify("Supabase est indisponible.","error");return;}
  const full_name=$("signupName").value.trim(),username=$("signupUsername").value.trim().replace(/^@/,""),email=$("signupEmail").value.trim(),password=$("signupPassword").value;
  if(!full_name||!username||!email||!password){notify("Remplis tous les champs.","error");return;}if(!/^[a-zA-Z0-9_]{3,30}$/.test(username)){notify("Identifiant : 3 à 30 caractères, lettres, chiffres ou _.","error");return;}if(password.length<6){notify("Le mot de passe doit contenir au moins 6 caractères.","error");return;}
- $("signupBtn").disabled=true;try{const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name,username},emailRedirectTo:location.href}});if(error)throw error;if(data.session&&data.user)await enterApp(data.user);else notify("Compte créé. Vérifie ta boîte e-mail et confirme ton inscription avant de te connecter.","ok");}catch(e){notify(e.message,"error");}finally{$("signupBtn").disabled=false;}
+ $("signupBtn").disabled=true;try{const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name,username},emailRedirectTo:location.origin+location.pathname}});if(error)throw error;if(data.session&&data.user)await enterApp(data.user);else notify("Compte créé. Vérifie ta boîte e-mail et confirme ton inscription avant de te connecter.","ok");}catch(e){notify(e.message,"error");}finally{$("signupBtn").disabled=false;}
 }
 async function login(){
  if(!db){notify("Supabase est indisponible.","error");return;}
  const email=$("loginEmail").value.trim(),password=$("loginPassword").value;if(!email||!password){notify("Saisis ton e-mail et ton mot de passe.","error");return;}
  $("loginBtn").disabled=true;try{const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;await enterApp(data.user);}catch(e){notify(e.message,"error");}finally{$("loginBtn").disabled=false;}
 }
+async function currentPushSubscription(){
+ if(!("serviceWorker" in navigator)||!("PushManager" in window))return null;
+ const registration=await navigator.serviceWorker.getRegistration();return registration?registration.pushManager.getSubscription():null;
+}
+async function enablePush(){
+ if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window))throw new Error("Notifications push non prises en charge. Utilise Chrome.");
+ if(await Notification.requestPermission()!=="granted")throw new Error("Autorisation de notification refusée.");
+ const {data,error}=await db.functions.invoke(PUSH_FUNCTION,{body:{action:"public-key"}});
+ if(error||!data?.publicKey)throw new Error("Le serveur push n'est pas configuré (secrets VAPID).");
+ const key=Uint8Array.from(atob(data.publicKey.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+ const registration=await navigator.serviceWorker.ready;
+ let sub=await registration.pushManager.getSubscription();
+ const old=sub?.options?.applicationServerKey;
+ if(old&&new Uint8Array(old).join()!==key.join()){await sub.unsubscribe();sub=null;}
+ sub=sub||await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+ const json=sub.toJSON();
+ const {error:saveError}=await db.rpc("register_push_subscription",{p_endpoint:sub.endpoint,p_p256dh:json.keys.p256dh,p_auth:json.keys.auth,p_user_agent:navigator.userAgent.slice(0,200)});
+ if(saveError)throw saveError;
+}
+async function disablePush(){
+ const sub=await currentPushSubscription();if(!sub)return;
+ await db.from("push_subscriptions").delete().eq("endpoint",sub.endpoint);await sub.unsubscribe();
+}
 async function logout(){
  if(!db){notify("Supabase est indisponible.","error");return;}
- await cleanRealtime();if(presenceChannel){await db.removeChannel(presenceChannel);presenceChannel=null;}onlineUserIds.clear();stopTracks();const {error}=await db.auth.signOut();if(error){notify("Erreur de déconnexion : "+error.message,"error");return;}currentUser=null;myProfile=null;activeConversation=null;$("chatPanel").dataset.otherUserId="";setConnected(false);showAuth();
+ await cleanRealtime();if(presenceChannel){await db.removeChannel(presenceChannel);presenceChannel=null;}onlineUserIds.clear();
+ try{await disablePush();}catch(e){console.warn(e);}
+ const {error}=await db.auth.signOut();if(error){notify("Erreur de déconnexion : "+error.message,"error");return;}currentUser=null;myProfile=null;activeConversation=null;urlCache.clear();$("chatList").replaceChildren();$("chatPanel").dataset.otherUserId="";setConnected(false);showAuth();
 }
 const SETTINGS_KEY="love-messenger-settings",EVENTS_KEY="love-messenger-events";
 function getSettings(){
- const defaults={privacyHideEmail:true,privacyPresence:true,privacyReadReceipts:true,mutedConversationIds:"",chatEnterToSend:true,chatTyping:true,appearanceTheme:"dark",appearanceCompact:false,notificationsEnabled:false};
+ const defaults={privacyHideEmail:true,privacyPresence:true,privacyReadReceipts:true,chatEnterToSend:true,chatTyping:true,appearanceTheme:"dark",appearanceCompact:false,notificationsEnabled:false};
  try{return {...defaults,...JSON.parse(localStorage.getItem(SETTINGS_KEY)||"{}")};}catch(e){return defaults;}
 }
 function applySettings(){
@@ -276,7 +405,6 @@ function loadSettings(){
  $("privacyHideEmail").checked=Boolean(s.privacyHideEmail);
  $("privacyPresence").checked=Boolean(s.privacyPresence);
  $("privacyReadReceipts").checked=Boolean(s.privacyReadReceipts);
- $("mutedConversationIds").value=s.mutedConversationIds||"";
  $("chatEnterToSend").checked=Boolean(s.chatEnterToSend);
  $("chatTyping").checked=Boolean(s.chatTyping);
  $("appearanceTheme").value=s.appearanceTheme||"dark";
@@ -290,14 +418,11 @@ function loadSettings(){
 async function saveSettings(){
  const s={
   privacyHideEmail:$("privacyHideEmail").checked,privacyPresence:$("privacyPresence").checked,privacyReadReceipts:$("privacyReadReceipts").checked,
-  mutedConversationIds:$("mutedConversationIds").value.trim(),chatEnterToSend:$("chatEnterToSend").checked,chatTyping:$("chatTyping").checked,
+  chatEnterToSend:$("chatEnterToSend").checked,chatTyping:$("chatTyping").checked,
   appearanceTheme:$("appearanceTheme").value,appearanceCompact:$("appearanceCompact").checked,notificationsEnabled:$("notificationsEnabled").checked
  };
- if(s.notificationsEnabled&&"Notification" in window&&Notification.permission==="default"){
-  try{await Notification.requestPermission();}catch(e){s.notificationsEnabled=false;}
- }
- if(s.notificationsEnabled&&"Notification" in window&&Notification.permission!=="granted")s.notificationsEnabled=false;
- $("notificationsEnabled").checked=s.notificationsEnabled;
+ try{if(s.notificationsEnabled)await enablePush();else await disablePush();}
+ catch(e){s.notificationsEnabled=false;notify(e.message,"error");$("notificationsEnabled").checked=false;localStorage.setItem(SETTINGS_KEY,JSON.stringify(s));return;}
  try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(s));applySettings();await startPresence();recordEvent("Paramètres enregistrés");renderEvents();notify("Paramètres enregistrés.","ok");}
  catch(e){notify("Impossible d'enregistrer les paramètres : "+e.message,"error");}
 }
@@ -308,18 +433,19 @@ $("loginBtn").addEventListener("click",login);$("forgotPasswordBtn").addEventLis
 $("changeEmailBtn").addEventListener("click",changeEmail);
 $("showSignupBtn").addEventListener("click",()=>{$("signupFields").classList.toggle("hidden");$("showSignupBtn").textContent=$("signupFields").classList.contains("hidden")?"Créer un compte":"Masquer le formulaire";});
 $("saveSettingsBtn").addEventListener("click",saveSettings);
-$("saveListsBtn").addEventListener("click",saveSettings);
+$("pauseBtn").addEventListener("click",togglePause);$("cancelVoiceBtn").addEventListener("click",()=>resetRecording("Vocal annulé."));
+$("archivedBtn").addEventListener("click",async()=>{showArchived=!showArchived;$("archivedBtn").textContent=showArchived?"Retour aux discussions":"Voir les archives";await loadConversations();});
 $("settingsChangePasswordBtn").addEventListener("click",()=>{showPage("profilePage");document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.page==="profilePage"));$("newPassword").focus();});
 $("signOutGlobalBtn").addEventListener("click",async()=>{if(!confirm("Déconnecter LOVE Messenger sur tous les appareils ?"))return;try{await db.auth.signOut({scope:"global"});recordEvent("Déconnexion globale demandée");}catch(e){notify("Déconnexion globale impossible : "+e.message,"error");}});
 $("clearEventsBtn").addEventListener("click",()=>{try{localStorage.removeItem(EVENTS_KEY);renderEvents();notify("Historique local effacé.","ok");}catch(e){notify("Effacement impossible : "+e.message,"error");}});
-$("testNotificationBtn").addEventListener("click",async()=>{if(!("Notification" in window)){notify("Notifications non prises en charge par ce navigateur.","error");return;}if(Notification.permission==="default"){await Notification.requestPermission();}if(Notification.permission!=="granted"){notify("Autorisation de notification refusée.","error");return;}new Notification("LOVE Messenger",{body:"Test de notification réussi."});recordEvent("Notification locale testée");renderEvents();});
+$("testNotificationBtn").addEventListener("click",async()=>{if(!("Notification" in window)){notify("Notifications non prises en charge par ce navigateur.","error");return;}if(Notification.permission==="default"){await Notification.requestPermission();}if(Notification.permission!=="granted"){notify("Autorisation de notification refusée.","error");return;}try{const registration=await navigator.serviceWorker.ready;await registration.showNotification("LOVE Messenger",{body:"Test de notification réussi."});}catch(e){notify("Test impossible : "+e.message,"error");return;}recordEvent("Notification locale testée");renderEvents();});
 $("refreshChatsBtn").addEventListener("click",loadConversations);$("sendBtn").addEventListener("click",sendText);
 $("messageInput").addEventListener("input",()=>{if(getSettings().chatTyping&&typingChannel&&currentUser){typingChannel.send({type:"broadcast",event:"typing",payload:{user_id:currentUser.id,typing:true}});clearTimeout(typingTimer);typingTimer=setTimeout(()=>typingChannel?.send({type:"broadcast",event:"typing",payload:{user_id:currentUser.id,typing:false}}),1200);}});
 $("messageInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&getSettings().chatEnterToSend){e.preventDefault();sendText();}});
 $("recordBtn").addEventListener("click",toggleRecording);$("createGroupBtn").addEventListener("click",createGroup);
 $("attachBtn").addEventListener("click",()=>$("mediaInput").click());$("mediaInput").addEventListener("change",async e=>{const file=e.target.files?.[0];if(file)await sendMedia(file);e.target.value="";});
 $("backBtn").addEventListener("click",async()=>{await cleanRealtime();activeConversation=null;showPage("chatsPage");await loadConversations();});
-$("contactSearch").addEventListener("input",()=>{const q=$("contactSearch").value.toLowerCase().trim();renderContacts(contactsCache.filter(p=>(p.username||"").toLowerCase().includes(q)||(p.full_name||"").toLowerCase().includes(q)));});
+$("contactSearch").addEventListener("input",filterContacts);
 bindNavigation();
 applySettings();
 if(!db){
@@ -327,6 +453,7 @@ if(!db){
  showAuth();
 }else{
  (async()=>{const {data,error}=await db.auth.getSession();if(error){notify("Session impossible à charger : "+error.message,"error");return;}if(data.session?.user)await enterApp(data.session.user);else showAuth();})();
- db.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){if(presenceChannel){db.removeChannel(presenceChannel);presenceChannel=null;}currentUser=null;myProfile=null;activeConversation=null;setConnected(false);showAuth();}});
+ navigator.serviceWorker?.addEventListener("message",e=>{if(e.data?.type==="open"&&currentUser)openFromLink(e.data.url);});
+ db.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY"){if(currentUser)showRecovery();else recoveryPending=true;}if(event==="SIGNED_OUT"){if(presenceChannel){db.removeChannel(presenceChannel);presenceChannel=null;}currentUser=null;myProfile=null;activeConversation=null;setConnected(false);showAuth();}});
 }
 })();

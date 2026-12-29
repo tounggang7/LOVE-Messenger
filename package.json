@@ -1,0 +1,7 @@
+{
+  "name": "love-messenger",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": { "@capacitor/android": "^7", "@capacitor/core": "^7" },
+  "devDependencies": { "@capacitor/cli": "^7" }
+}

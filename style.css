@@ -38,3 +38,8 @@ body.theme-night .card,body.theme-night .settings-card{background:#101018}
 body.compact main{padding-top:6px}
 body.compact .card{padding:10px;margin:6px 0}
 @media(min-width:650px){.settings-grid{grid-template-columns:1fr 1fr}}
+.mini{background:#1d1d1d;border:1px solid #4a4132;color:var(--gold);border-radius:9px;padding:6px 7px;font-size:13px;flex-shrink:0}
+.sender{display:block;color:var(--gold);font-size:11px;margin-bottom:3px}.bubble video{display:block;max-width:min(240px,65vw);border-radius:10px;margin-top:5px}
+.message-meta small{margin-top:0}.message-meta{margin-top:5px}.message-meta .mini{padding:2px 6px;font-size:11px}
+#chatPanel{height:min(78vh,720px);min-height:520px}
+@media(max-width:420px){.tab{min-width:0;padding:10px 6px;font-size:13px}}

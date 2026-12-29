@@ -1,6 +1,6 @@
 
-const CACHE_NAME="love-messenger-v4";
-const STATIC_ASSETS=["./","./index.html","./style.css","./config.js","./app.js","./sw-register.js","./manifest.json","./assets/love-icon.svg","./sw.js"];
+const CACHE_NAME="love-messenger-v6";
+const STATIC_ASSETS=["./","./index.html","./style.css","./config.js","./app.js","./sw-register.js","./manifest.json","./assets/love-icon.svg","./assets/icon-192.png","./sw.js"];
 
 self.addEventListener("install",(event)=>{
  event.waitUntil(caches.open(CACHE_NAME).then((cache)=>cache.addAll(STATIC_ASSETS)).then(()=>self.skipWaiting()));
@@ -45,7 +45,10 @@ self.addEventListener("push", (event) => {
     data: {
       url: data.url || "./"
     },
-    vibrate: [200, 100, 200]
+    vibrate: [200, 100, 200],
+    icon: "./assets/icon-192.png",
+    tag: data.tag,
+    renotify: Boolean(data.tag)
   };
 
   event.waitUntil(
@@ -65,6 +68,7 @@ self.addEventListener("notificationclick", (event) => {
     }).then((windows) => {
       for (const client of windows) {
         if ("focus" in client) {
+          client.postMessage({ type: "open", url });
           return client.focus();
         }
       }

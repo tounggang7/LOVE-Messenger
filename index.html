@@ -11,6 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="LOVE Messenger">
   <title>LOVE Messenger</title>
   <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <link rel="stylesheet" href="./style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -60,7 +61,6 @@
       <div class="card">
         <div class="row" style="justify-content:space-between">
           <div><h2 id="welcomeName">Bonjour</h2><div class="small" id="myUsername"></div></div>
-          <button class="secondary" id="logoutBtn" type="button">Déconnexion</button>
         </div>
       </div>
 
@@ -73,7 +73,8 @@
 
       <section id="chatsPage" class="card">
         <div class="row" style="justify-content:space-between"><h2>Mes discussions</h2><button class="secondary" id="refreshChatsBtn" type="button">Actualiser</button></div>
-        <div id="chatList" class="small">Chargement...</div>
+        <div id="chatList" class="small"></div>
+        <button class="secondary full" id="archivedBtn" type="button">Voir les archives</button>
       </section>
 
       <section id="contactsPage" class="card hidden">
@@ -133,13 +134,6 @@
           </article>
 
           <article class="settings-card">
-            <h3>Listes</h3>
-            <label for="mutedConversationIds">Discussions mises en sourdine</label>
-            <textarea id="mutedConversationIds" rows="3" placeholder="Identifiants séparés par des virgules"></textarea>
-            <button class="secondary full" id="saveListsBtn" type="button">Enregistrer les listes locales</button>
-          </article>
-
-          <article class="settings-card">
             <h3>Discussions</h3>
             <label class="switch-row"><span>Entrée pour envoyer</span><input id="chatEnterToSend" type="checkbox" checked></label>
             <label class="switch-row"><span>Afficher l'état « en train d'écrire »</span><input id="chatTyping" type="checkbox" checked></label>
@@ -154,9 +148,9 @@
 
           <article class="settings-card">
             <h3>Notifications</h3>
-            <label class="switch-row"><span>Notifications du navigateur</span><input id="notificationsEnabled" type="checkbox"></label>
+            <label class="switch-row"><span>Notifications push</span><input id="notificationsEnabled" type="checkbox"></label>
             <button class="secondary full" id="testNotificationBtn" type="button">Tester une notification locale</button>
-            <p class="small">La livraison push serveur nécessite une clé publique VAPID et un abonnement push Supabase ou externe.</p>
+            <p class="small">Coche la case puis « Enregistrer les paramètres » pour recevoir les messages même application fermée.</p>
           </article>
 
           <article class="settings-card">
@@ -167,6 +161,7 @@
         </div>
 
         <button class="primary full" id="saveSettingsBtn" type="button">Enregistrer les paramètres</button>
+        <button class="danger full" id="logoutBtn" type="button">Déconnexion</button>
       </section>
 
       <section id="chatPanel" class="card hidden">
@@ -179,11 +174,12 @@
         <div class="composer">
           <input id="messageInput" maxlength="5000" placeholder="Écrire un message..." aria-label="Message">
           <button class="filebtn" id="attachBtn" type="button" title="Photo ou fichier">＋</button>
-          <input id="mediaInput" type="file" accept="image/*,application/pdf,text/plain,application/zip" class="hidden">
+          <input id="mediaInput" type="file" accept="image/*,video/*,audio/*,.pdf,.txt,.csv,.zip,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt" class="hidden">
           <button class="iconbtn" id="sendBtn" type="button" title="Envoyer">➤</button>
         </div>
-        <div class="row" style="margin-top:8px"><button class="secondary" id="recordBtn" style="flex:1" type="button">🎙️ Enregistrer un vocal</button></div>
-        <div class="small" id="recordHint">Autorise le microphone pour enregistrer un message vocal.</div>
+        <audio id="voicePreview" controls class="hidden" style="width:100%;margin-top:8px"></audio>
+        <div class="row" style="margin-top:8px"><button class="secondary" id="recordBtn" style="flex:1" type="button">🎙️ Enregistrer un vocal</button><button class="secondary hidden" id="pauseBtn" type="button">⏸ Pause</button><button class="secondary hidden" id="cancelVoiceBtn" type="button">Annuler</button></div>
+        <div class="small" id="recordHint"></div>
       </section>
     </section>
   </main>

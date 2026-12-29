@@ -11,3 +11,9 @@ Dans le tableau de bord Supabase du projet, exécutez `supabase/migrations/20261
 Les groupes nécessitent les RPC Supabase `create_group_conversation` et `create_private_conversation`. Les pièces jointes utilisent les buckets Storage `chat-media` et `voice-messages`; les politiques Storage doivent autoriser les membres concernés à téléverser et lire leurs fichiers. Les accusés de lecture nécessitent la table `message_reads`.
 
 Publiez tous les fichiers du dépôt à la racine du site GitHub Pages, puis ouvrez l’application via HTTPS (les service workers ne fonctionnent pas depuis `file://`). Pour générer une application APK native Capacitor, cette configuration PWA ne remplace pas encore le projet Android ni les permissions natives.
+## Version finalisée
+
+- Base de données : migrations `20261227000000` et `20261229000000` (déjà appliquées au projet).
+- Notifications : la fonction active est `supabase/functions/smooth-processor`. `send-push` et la migration `20261228010000_web_push.sql` sont anciennes et incompatibles avec la base actuelle : ne pas les exécuter.
+- Secrets Supabase nécessaires : `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (`mailto:...`). Générateur : `tools/vapid.html`.
+- APK : GitHub > Actions > « APK Debug » > Run workflow. L'APK ne reçoit pas les notifications Web Push ; pour le push, installer la PWA depuis Chrome.
