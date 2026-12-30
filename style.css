@@ -59,3 +59,63 @@ body.compact .card{padding:10px;margin:6px 0}
 #sendBtn,#recordBtn{background:#138a45;border-color:#2bc46a;color:#fff}
 .mini.danger-mini{color:#ff6b6b;border-color:#7a2a2a}
 .voice-panel .danger,.voice-panel .primary,.voice-panel .secondary{padding:10px 12px;white-space:nowrap}
+
+/* ===== Thème clair : fond blanc, vert / jaune / rouge ===== */
+:root{--bg:#ffffff;--panel:#ffffff;--gold:#ffd84d;--gold2:#fff0a6;--line:#dfe7e2;--muted:#5f6b64;--danger:#c62a3a;--ok:#138a45;--text:#16201a}
+html,body,body.theme-night{background:#ffffff;color:#16201a}
+p{color:#2b3530}
+h1{color:#9a7400}
+h2,h3{color:#16201a}
+label{color:#4d5a53}
+input,textarea,select{background:#f6f8f7;color:#16201a;border-color:#cfd8d2}
+input::placeholder,textarea::placeholder{color:#8a958f}
+input:focus,textarea:focus{border-color:#138a45;box-shadow:0 0 0 3px #138a4522}
+.card,.settings-card{background:#ffffff;border-color:#dfe7e2;box-shadow:0 6px 20px #16201a0d}
+.primary{background:linear-gradient(135deg,#2bc46a,#138a45);color:#fff}
+.secondary{background:#f1f4f2;color:#16201a;border-color:#cfd8d2}
+.danger{background:#c62a3a;color:#fff;border-color:#c62a3a}
+.tab{background:#f1f4f2;color:#2b3530;border-color:#dfe7e2}
+.tab.active{background:#ffd84d;color:#16201a;border-color:#f2b705}
+.user{border-bottom-color:#eef2f0}
+.user-info strong{color:#16201a}
+.user-info small,.small,.muted,.empty,.setting-value small{color:#5f6b64}
+.avatar{background:#e9f7ee;border-color:#138a45;color:#0f6b38}
+.pill{background:#fff6cc;color:#7a5b00}
+.status{background:#f1f4f2;color:#2b3530}
+.status.error{background:#fdeef0;color:#b3202e;border-color:#f3b8bd}
+.status.ok{background:#eaf8ef;color:#0f6b38;border-color:#a9e0bd}
+.connection{background:#eaf8ef}
+.chat-head{border-bottom-color:#e3e8e5}
+.composer{border-top-color:#e3e8e5;background:#ffffff}
+.filebtn{background:#fff8d6;color:#7a5b00;border-color:#f2b705}
+.iconbtn,#sendBtn,#recordBtn{background:#138a45;border-color:#0f6b38;color:#fff}
+#messages{background:#ffffff}
+.bubble{background:#f1f4f2;color:#16201a;box-shadow:0 1px 2px #16201a14}
+.bubble.mine{background:#dcf8c6;color:#16201a}
+.bubble small{color:#5f6b64}
+.bubble a{color:#0f6b38}
+.sender{color:#0f6b38}
+.readmark{color:#138a45}
+.typing{color:#7a5b00}
+.reaction,.reaction-add{background:#ffffff;border-color:#dfe7e2;color:#16201a}
+.reaction.mine{background:#eaf8ef;border-color:#138a45}
+.reaction-add{color:#0f6b38}
+.mini{background:#f6f8f7;border-color:#cfd8d2;color:#7a5b00}
+.mini.danger-mini{color:#c62a3a;border-color:#f3b8bd}
+.bottom{background:#ffffffF7;border-top-color:#e3e8e5}
+.bottom button{color:#5f6b64}
+.bottom button b{color:#c99a00}
+.divider{background:#e3e8e5}
+.event-item{border-bottom-color:#eef2f0}
+.switch-row{color:#16201a!important}
+.device-icon{background:#fff8d6;border-color:#f2b705;color:#7a5b00}
+.setting-value{background:#f6f8f7;border-color:#cfd8d2;color:#16201a}
+.voice-panel{background:#f7fbf8;border-color:#a9e0bd}
+.voice-timer{color:#16201a}
+.voice-bar{background:#dfe7e2}
+.voice-wave span{background:#138a45}
+.voice-wave.paused span{background:#9aa7a0}
+header{background:#ffffffF5;border-bottom:1px solid #e3e8e5;box-shadow:0 2px 10px #16201a0d}
+.brand{color:#138a45}
+.logo{border-color:#f2b705;background:#fff8d6;color:#c62a3a}
+.connection{color:#0f6b38}

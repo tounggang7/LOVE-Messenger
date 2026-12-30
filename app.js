@@ -18,7 +18,7 @@ const REACTIONS=["❤️","😂","👍","😮","😢"];
 
 function escapeHtml(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function notify(message,type=""){const el=$("notice"),item=document.createElement("div");item.className="status "+type;item.textContent=message;el.replaceChildren(item);setTimeout(()=>{if(el.firstChild===item)el.replaceChildren();},5000);}
-function setConnected(on){$("connectionState").textContent=on?"Connecté":"Hors ligne";$("connectionState").style.color=on?"#b8f0c2":"#aaa";}
+function setConnected(on){$("connectionState").textContent=on?"Connecté":"Hors ligne";$("connectionState").style.color=on?"#0f6b38":"#5f6b64";}
 function showPage(page){["chatsPage","contactsPage","profilePage","settingsPage"].forEach(id=>$(id).classList.toggle("hidden",id!==page));$("chatPanel").classList.add("hidden");document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.page===page));}
 function showApp(){$("authView").classList.add("hidden");$("appView").classList.remove("hidden");$("bottomNav").classList.remove("hidden");showPage("chatsPage");}
 function showAuth(){$("authView").classList.remove("hidden");$("appView").classList.add("hidden");$("bottomNav").classList.add("hidden");$("chatPanel").classList.add("hidden");}
