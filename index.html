@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#090909">
+  <meta name="theme-color" content="#0a1510">
   <meta name="description" content="LOVE Messenger — messagerie privée, vocaux et partage de fichiers">
   <meta name="color-scheme" content="dark">
   <meta name="mobile-web-app-capable" content="yes">
@@ -175,11 +175,32 @@
           <input id="messageInput" maxlength="5000" placeholder="Écrire un message..." aria-label="Message">
           <button class="filebtn" id="attachBtn" type="button" title="Photo ou fichier">＋</button>
           <input id="mediaInput" type="file" accept="image/*,video/*,audio/*,.pdf,.txt,.csv,.zip,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt" class="hidden">
+          <button class="iconbtn" id="recordBtn" type="button" title="Enregistrer un vocal" aria-label="Enregistrer un vocal">🎙️</button>
           <button class="iconbtn" id="sendBtn" type="button" title="Envoyer">➤</button>
         </div>
-        <audio id="voicePreview" controls class="hidden" style="width:100%;margin-top:8px"></audio>
-        <div class="row" style="margin-top:8px"><button class="secondary" id="recordBtn" style="flex:1" type="button">🎙️ Enregistrer un vocal</button><button class="secondary hidden" id="pauseBtn" type="button">⏸ Pause</button><button class="secondary hidden" id="cancelVoiceBtn" type="button">Annuler</button></div>
-        <div class="small" id="recordHint"></div>
+        <section id="voicePanel" class="voice-panel hidden" aria-live="polite">
+          <div id="voiceRecord" class="voice-row hidden">
+            <button class="danger" id="voiceCancelBtn" type="button" title="Annuler sans envoyer" aria-label="Annuler">🗑️</button>
+            <div class="voice-wave" id="voiceWave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            <div class="voice-timer" id="voiceTimer">00:00</div>
+            <button class="secondary" id="voicePauseBtn" type="button">⏸️ Pause</button>
+            <button class="primary" id="voiceStopBtn" type="button">⏹️ Arrêter</button>
+          </div>
+          <div id="voiceReview" class="hidden">
+            <div class="voice-row">
+              <button class="secondary" id="voicePlayBtn" type="button" title="Écouter">▶️</button>
+              <div class="voice-wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+              <div class="voice-timer" id="voiceDuration">00:00</div>
+            </div>
+            <div class="row" style="margin-top:10px">
+              <button class="danger" id="voiceDiscardBtn" type="button">🔴 Supprimer</button>
+              <button class="primary" id="voiceSendBtn" type="button">🟢 Envoyer</button>
+            </div>
+          </div>
+          <div id="voiceBusy" class="hidden"><div class="small">Envoi du vocal en cours…</div><div class="voice-bar"><i></i></div></div>
+          <div class="small" id="voiceHint"></div>
+          <audio id="voicePlayer" preload="auto" class="hidden"></audio>
+        </section>
       </section>
     </section>
   </main>

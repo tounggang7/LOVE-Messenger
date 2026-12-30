@@ -57,7 +57,7 @@ async function loadMyProfile(){
  $("profileDisplayName").textContent=myProfile.full_name||"Membre";$("profileDisplayUsername").textContent="@"+(myProfile.username||"");
  const preview=$("profileAvatarPreview");preview.replaceChildren();if(myProfile.avatar_url){const img=document.createElement("img");img.className="avatar";img.src=myProfile.avatar_url;img.alt="Photo de profil";img.onerror=()=>{preview.textContent="♥";};preview.appendChild(img);}else preview.textContent=(myProfile.full_name||myProfile.username||"♥").slice(0,1).toUpperCase();
 }
-async function enterApp(user){currentUser=user;try{await loadMyProfile();showApp();await loadContacts();await loadConversations();await startPresence();setConnected(true);recordEvent("Connexion réussie");
+async function enterApp(user){currentUser=user;try{await loadMyProfile();showApp();await loadContacts();await loadConversations();await startPresence();startInbox();setConnected(true);recordEvent("Connexion réussie");
  if(recoveryPending)showRecovery();else await openFromLink(location.href);
  if(getSettings().notificationsEnabled&&window.Notification?.permission==="granted")enablePush().catch(e=>console.warn(e.message));}catch(e){notify("Erreur de chargement : "+e.message,"error");}}
 function showRecovery(){recoveryPending=false;showPage("profilePage");$("newPassword").focus();notify("Choisis ton nouveau mot de passe ci-dessous.","ok");}
@@ -212,7 +212,7 @@ async function buildBubble(msg,isRead,reactions){
  }else add("div",{textContent:msg.content||""});
  const meta=add("div",{className:"message-meta"});const time=document.createElement("small");time.textContent=(msg.edited_at&&!msg.deleted_at?"modifié · ":"")+new Date(msg.created_at).toLocaleString("fr-FR",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"});meta.appendChild(time);
  if(mine){const tick=document.createElement("span");tick.className="readmark";tick.textContent=isRead?"✓✓":"✓";tick.title=isRead?"Lu":"Envoyé";meta.appendChild(tick);
-  if(!msg.deleted_at){if(msg.message_type==="text")meta.appendChild(smallButton("✏️","Modifier",()=>editMessage(msg)));meta.appendChild(smallButton("🗑","Supprimer",()=>deleteMessage(msg.id)));}}
+  if(!msg.deleted_at){if(msg.message_type==="text")meta.appendChild(smallButton("✏️","Modifier",()=>editMessage(msg)));{const del=smallButton("🗑","Supprimer",()=>deleteMessage(msg.id));del.classList.add("danger-mini");meta.appendChild(del);}}}
  if(!msg.deleted_at)renderMessageReactions(bubble,msg,reactions);
  return bubble;
 }
@@ -259,52 +259,98 @@ async function sendText(){
  try{const {error}=await insertMessage({conversation_id:activeConversation,sender_id:currentUser.id,content,message_type:"text"});if(error)throw error;input.value="";await loadMessages();}
  catch(e){notify("Erreur d'envoi : "+e.message,"error");}finally{$("sendBtn").disabled=false;}
 }
-// Bouton principal : Enregistrer → Arrêter → Envoyer.
-function setRecordUi(state,hint){
- const main=$("recordBtn"),pause=$("pauseBtn"),cancel=$("cancelVoiceBtn");
- main.disabled=state==="busy";main.className=state==="ready"?"primary":"secondary";
- main.textContent={idle:"🎙️ Enregistrer un vocal",recording:"⏹ Arrêter",paused:"⏹ Arrêter",ready:"➤ Envoyer le vocal",busy:"Patiente…"}[state];
- pause.classList.toggle("hidden",state!=="recording"&&state!=="paused");pause.textContent=state==="paused"?"▶ Reprendre":"⏸ Pause";
- cancel.classList.toggle("hidden",state==="idle"||state==="busy");$("voicePreview").classList.toggle("hidden",state!=="ready");$("recordHint").textContent=hint||"";
+// Vocal façon WhatsApp : Enregistrer → Pause/Reprendre → Arrêter → Écouter → Envoyer ou Supprimer.
+let voiceStartedAt=0,voiceElapsed=0,voiceTimer=null,voiceConversation=null,inboxChannel=null;
+const fmtTime=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(Math.floor(s%60)).padStart(2,"0");
+function voiceNow(){return voiceElapsed+(recorder?.state==="recording"?(Date.now()-voiceStartedAt)/1000:0);}
+function tickVoice(){$("voiceTimer").textContent=fmtTime(voiceNow());}
+function startVoiceTimer(){stopVoiceTimer();voiceStartedAt=Date.now();voiceTimer=setInterval(tickVoice,250);tickVoice();}
+function stopVoiceTimer(){if(voiceTimer){clearInterval(voiceTimer);voiceTimer=null;}}
+function showVoice(view,hint){
+ $("voicePanel").classList.remove("hidden");
+ $("voiceRecord").classList.toggle("hidden",view!=="record");
+ $("voiceReview").classList.toggle("hidden",view!=="review");
+ $("voiceBusy").classList.toggle("hidden",view!=="busy");
+ $("voiceHint").textContent=hint||"";
 }
+function setPaused(paused){$("voicePauseBtn").textContent=paused?"▶️ Reprendre":"⏸️ Pause";$("voiceWave").classList.toggle("paused",paused);}
+// Libère toujours le micro et supprime le brouillon : aucun envoi.
 function resetRecording(hint){
- if(recorder){recorder.onstop=null;recorder.ondataavailable=null;if(recorder.state!=="inactive")recorder.stop();recorder=null;}
- stopTracks();audioChunks=[];pendingAudio=null;const preview=$("voicePreview");if(preview.src)URL.revokeObjectURL(preview.src);preview.removeAttribute("src");setRecordUi("idle",hint);
-}
-function togglePause(){
- if(recorder?.state==="recording"){recorder.pause();setRecordUi("paused","En pause.");}
- else if(recorder?.state==="paused"){recorder.resume();setRecordUi("recording","Enregistrement en cours…");}
+ if(recorder){recorder.onstop=null;recorder.ondataavailable=null;recorder.onerror=null;if(recorder.state!=="inactive")recorder.stop();recorder=null;}
+ stopVoiceTimer();stopTracks();audioChunks=[];pendingAudio=null;voiceElapsed=0;voiceConversation=null;
+ const player=$("voicePlayer");player.pause();if(player.src){URL.revokeObjectURL(player.src);player.removeAttribute("src");player.load();}
+ $("voicePlayBtn").textContent="▶️";$("voiceTimer").textContent="00:00";$("voiceDuration").textContent="00:00";setPaused(false);
+ $("voicePanel").classList.add("hidden");$("voiceHint").textContent=hint||"";
 }
 async function toggleRecording(){
- if(pendingAudio){await sendAudio();return;}
- if(recorder){setRecordUi("busy","Préparation du vocal…");recorder.stop();return;}
+ if(recorder){stopVoice();return;}
+ if(pendingAudio){notify("Termine le vocal en cours : envoie-le ou supprime-le.","error");return;}
  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){notify("Enregistrement vocal non pris en charge. Ouvre LOVE Messenger en HTTPS avec Chrome.","error");return;}
  if(!activeConversation||!currentUser){notify("Ouvre d'abord une discussion.","error");return;}
- setRecordUi("busy");const conversationAtStart=activeConversation;
- try{
-  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-  if(activeConversation!==conversationAtStart){stream.getTracks().forEach(t=>t.stop());setRecordUi("idle");return;}
-  recordingStream=stream;audioChunks=[];
-  const mimeType=["audio/webm;codecs=opus","audio/webm","audio/mp4"].find(t=>MediaRecorder.isTypeSupported(t));
-  const active=new MediaRecorder(stream,mimeType?{mimeType}:{});recorder=active;
-  active.ondataavailable=e=>{if(e.data?.size)audioChunks.push(e.data);};
-  active.onerror=()=>resetRecording("Erreur d'enregistrement. Réessaie.");
-  active.onstop=()=>{
-   const blob=new Blob(audioChunks,{type:active.mimeType||"audio/webm"});stopTracks();recorder=null;
-   if(!blob.size){resetRecording("Aucun son enregistré.");return;}
-   pendingAudio=blob;$("voicePreview").src=URL.createObjectURL(blob);setRecordUi("ready","Écoute, puis envoie ou annule.");
-  };
-  active.start();setRecordUi("recording","Enregistrement en cours…");
- }catch(e){resetRecording();notify("Microphone inaccessible : "+e.message,"error");}
+ const conversationAtStart=activeConversation;
+ let stream;
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:true});}
+ catch(e){notify("Microphone inaccessible : "+e.message,"error");return;}
+ if(activeConversation!==conversationAtStart){stream.getTracks().forEach(t=>t.stop());return;}
+ recordingStream=stream;audioChunks=[];voiceElapsed=0;voiceConversation=conversationAtStart;
+ const mimeType=["audio/webm;codecs=opus","audio/webm","audio/mp4"].find(t=>MediaRecorder.isTypeSupported(t));
+ const active=new MediaRecorder(stream,mimeType?{mimeType}:{});recorder=active;
+ active.ondataavailable=e=>{if(e.data?.size)audioChunks.push(e.data);};
+ active.onerror=()=>resetRecording("Erreur d'enregistrement. Réessaie.");
+ active.onstop=()=>{
+  stopVoiceTimer();
+  const blob=new Blob(audioChunks,{type:active.mimeType||"audio/webm"});
+  stopTracks();recorder=null;
+  if(!blob.size){resetRecording("Aucun son enregistré.");return;}
+  pendingAudio=blob;
+  const player=$("voicePlayer");player.src=URL.createObjectURL(blob);
+  $("voiceDuration").textContent=fmtTime(voiceElapsed);
+  showVoice("review","Écoute ton vocal, puis envoie-le ou supprime-le.");
+ };
+ active.start(1000);
+ setPaused(false);showVoice("record","Enregistrement en cours…");startVoiceTimer();
 }
+// « Arrêter » termine l'enregistrement et garde le fichier : rien n'est envoyé.
+function stopVoice(){
+ if(!recorder)return;
+ voiceElapsed=voiceNow();stopVoiceTimer();
+ $("voiceHint").textContent="Finalisation…";
+ recorder.stop();
+}
+function togglePause(){
+ if(recorder?.state==="recording"){voiceElapsed=voiceNow();stopVoiceTimer();recorder.pause();setPaused(true);$("voiceHint").textContent="En pause.";}
+ else if(recorder?.state==="paused"){recorder.resume();setPaused(false);$("voiceHint").textContent="Enregistrement en cours…";startVoiceTimer();}
+}
+function togglePreview(){const p=$("voicePlayer");if(!p.src)return;if(p.paused)p.play();else p.pause();}
+// « Envoyer » : seul bouton qui transmet le fichier au destinataire.
 async function sendAudio(){
- if(!pendingAudio||!activeConversation||!currentUser)return;const blob=pendingAudio,conversationId=activeConversation;setRecordUi("busy","Envoi du vocal…");
+ if(!pendingAudio||!voiceConversation||!currentUser)return;
+ const blob=pendingAudio,conversationId=voiceConversation;
+ showVoice("busy","");
  const path=conversationId+"/"+currentUser.id+"/"+Date.now()+"."+(blob.type.includes("mp4")?"m4a":"webm");
  try{
-  const {error:uploadError}=await db.storage.from(VOICE_BUCKET).upload(path,blob,{contentType:blob.type.split(";")[0],upsert:false});if(uploadError)throw uploadError;
-  const {error}=await insertMessage({conversation_id:conversationId,sender_id:currentUser.id,content:path,message_type:"audio"});if(error)throw error;
-  resetRecording("Vocal envoyé !");await loadMessages();
- }catch(e){notify("Erreur d'envoi audio : "+e.message,"error");if(pendingAudio===blob)setRecordUi("ready","Le vocal est conservé. Appuie pour réessayer.");}
+  const {error:uploadError}=await db.storage.from(VOICE_BUCKET).upload(path,blob,{contentType:blob.type.split(";")[0],upsert:false});
+  if(uploadError)throw uploadError;
+  const {error}=await insertMessage({conversation_id:conversationId,sender_id:currentUser.id,content:path,message_type:"audio"});
+  if(error){await db.storage.from(VOICE_BUCKET).remove([path]);throw error;}
+  resetRecording();notify("Vocal envoyé.","ok");
+  if(activeConversation===conversationId)await loadMessages();
+ }catch(e){
+  if(pendingAudio===blob)showVoice("review","Échec de l'envoi : "+e.message+". Le vocal est conservé, réessaie.");
+  else notify("Erreur d'envoi audio : "+e.message,"error");
+ }
+}
+// Notifications dans l'application ouverte : message d'une autre discussion, sans doublon avec le push.
+function previewOf(m){return m.message_type==="audio"?"🎙️ Vocal":m.message_type==="image"?"📷 Photo":m.message_type==="file"?"📎 Fichier":(m.content||"").slice(0,60);}
+async function startInbox(){
+ if(inboxChannel||!currentUser)return;
+ inboxChannel=db.channel("love-inbox-"+currentUser.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},async(payload)=>{
+  const m=payload.new;if(!m||m.sender_id===currentUser.id)return;
+  if(m.conversation_id===activeConversation&&!document.hidden)return;
+  const {data:p}=await db.from("profiles").select("full_name,username").eq("id",m.sender_id).maybeSingle();
+  notify("💬 "+(p?.full_name||p?.username||"Nouveau message")+" : "+previewOf(m),"ok");
+  loadConversations().catch(()=>{});
+ }).subscribe();
 }
 async function saveProfile(){
  if(!db){notify("Supabase est indisponible.","error");return;}
@@ -375,7 +421,7 @@ async function disablePush(){
 }
 async function logout(){
  if(!db){notify("Supabase est indisponible.","error");return;}
- await cleanRealtime();if(presenceChannel){await db.removeChannel(presenceChannel);presenceChannel=null;}onlineUserIds.clear();
+ await cleanRealtime();if(inboxChannel){await db.removeChannel(inboxChannel);inboxChannel=null;}if(presenceChannel){await db.removeChannel(presenceChannel);presenceChannel=null;}onlineUserIds.clear();
  try{await disablePush();}catch(e){console.warn(e);}
  const {error}=await db.auth.signOut();if(error){notify("Erreur de déconnexion : "+error.message,"error");return;}currentUser=null;myProfile=null;activeConversation=null;urlCache.clear();$("chatList").replaceChildren();$("chatPanel").dataset.otherUserId="";setConnected(false);showAuth();
 }
@@ -433,7 +479,8 @@ $("loginBtn").addEventListener("click",login);$("forgotPasswordBtn").addEventLis
 $("changeEmailBtn").addEventListener("click",changeEmail);
 $("showSignupBtn").addEventListener("click",()=>{$("signupFields").classList.toggle("hidden");$("showSignupBtn").textContent=$("signupFields").classList.contains("hidden")?"Créer un compte":"Masquer le formulaire";});
 $("saveSettingsBtn").addEventListener("click",saveSettings);
-$("pauseBtn").addEventListener("click",togglePause);$("cancelVoiceBtn").addEventListener("click",()=>resetRecording("Vocal annulé."));
+$("voicePauseBtn").addEventListener("click",togglePause);$("voiceCancelBtn").addEventListener("click",()=>resetRecording("Vocal annulé."));$("voiceStopBtn").addEventListener("click",stopVoice);$("voicePlayBtn").addEventListener("click",togglePreview);$("voiceDiscardBtn").addEventListener("click",()=>resetRecording("Vocal supprimé."));$("voiceSendBtn").addEventListener("click",sendAudio);
+const vp=$("voicePlayer");vp.addEventListener("play",()=>$("voicePlayBtn").textContent="⏸️");vp.addEventListener("pause",()=>$("voicePlayBtn").textContent="▶️");vp.addEventListener("ended",()=>$("voicePlayBtn").textContent="▶️");vp.addEventListener("loadedmetadata",()=>{if(isFinite(vp.duration))$("voiceDuration").textContent=fmtTime(vp.duration);});
 $("archivedBtn").addEventListener("click",async()=>{showArchived=!showArchived;$("archivedBtn").textContent=showArchived?"Retour aux discussions":"Voir les archives";await loadConversations();});
 $("settingsChangePasswordBtn").addEventListener("click",()=>{showPage("profilePage");document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.page==="profilePage"));$("newPassword").focus();});
 $("signOutGlobalBtn").addEventListener("click",async()=>{if(!confirm("Déconnecter LOVE Messenger sur tous les appareils ?"))return;try{await db.auth.signOut({scope:"global"});recordEvent("Déconnexion globale demandée");}catch(e){notify("Déconnexion globale impossible : "+e.message,"error");}});

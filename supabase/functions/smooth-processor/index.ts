@@ -13,6 +13,15 @@ const cors = {
 };
 const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: cors });
 
+// Aperçu lisible selon le type de message.
+function preview(m: any): string {
+  if (m.message_type === "audio") return "🎙️ Vocal";
+  if (m.message_type === "image") return "📷 Photo";
+  if (m.message_type === "file") return "📎 Fichier";
+  const text = String(m.content ?? "").trim();
+  return text.length > 120 ? text.slice(0, 117) + "…" : text || "Nouveau message";
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return reply({ error: "Méthode refusée" }, 405);
@@ -34,23 +43,35 @@ Deno.serve(async (req) => {
   const messageId = body.message_id;
   if (!messageId) return reply({ error: "message_id manquant" }, 400);
 
-  // get_push_recipients vérifie l'expéditeur, l'appartenance, les blocages et les sourdines.
-  const { data, error } = await db.rpc("get_push_recipients",
+  // Vérifie en base : expéditeur, appartenance, blocages, sourdines. Le message de l'expéditeur n'est jamais renvoyé à lui-même.
+  const { data: recipients, error } = await db.rpc("get_push_recipients",
     { p_message_id: messageId, p_sender_id: user.id });
   if (error) { console.error(error.message); return reply({ error: "Erreur serveur" }, 500); }
-  if (!data?.length) return reply({ sent: 0 });
+  if (!recipients?.length) return reply({ sent: 0 });
 
-  const { data: msg } = await db.from("messages").select("conversation_id").eq("id", messageId).single();
-  const { data: sender } = await db.from("profiles").select("full_name,username").eq("id", user.id).maybeSingle();
+  const { data: m } = await db.from("messages")
+    .select("content,message_type,conversation_id").eq("id", messageId).maybeSingle();
+  if (!m) return reply({ sent: 0 });
+
+  const [{ data: sender }, { data: conv }] = await Promise.all([
+    db.from("profiles").select("full_name,username,avatar_url").eq("id", user.id).maybeSingle(),
+    db.from("conversations").select("name,is_group").eq("id", m.conversation_id).maybeSingle(),
+  ]);
+  const senderName = sender?.full_name || sender?.username || "LOVE Messenger";
+  const title = conv?.is_group ? (conv.name || "Groupe") : senderName;
+  const text = conv?.is_group ? `${senderName} : ${preview(m)}` : preview(m);
+  const icon = sender?.avatar_url && /^https:\/\//.test(sender.avatar_url) ? sender.avatar_url : undefined;
+
   const payload = JSON.stringify({
-    title: "♥ " + (sender?.full_name || sender?.username || "LOVE Messenger"),
-    body: "Nouveau message",
-    tag: "love-" + msg?.conversation_id,
-    url: "./?conversation=" + msg?.conversation_id,
+    title: "♥ " + title,
+    body: text,
+    icon,
+    tag: "conv-" + m.conversation_id,
+    url: "./?conversation=" + m.conversation_id,
   });
 
   let sent = 0;
-  await Promise.all(data.map(async (s: any) => {
+  await Promise.all(recipients.map(async (s: any) => {
     try {
       await webpush.sendNotification(
         { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth_key } },

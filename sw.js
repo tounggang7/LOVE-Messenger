@@ -1,5 +1,5 @@
 
-const CACHE_NAME="love-messenger-v6";
+const CACHE_NAME="love-messenger-v7";
 const STATIC_ASSETS=["./","./index.html","./style.css","./config.js","./app.js","./sw-register.js","./manifest.json","./assets/love-icon.svg","./assets/icon-192.png","./sw.js"];
 
 self.addEventListener("install",(event)=>{
@@ -28,32 +28,28 @@ self.addEventListener("fetch",(event)=>{
 
 self.addEventListener("push", (event) => {
   let data = {};
-
   try {
     data = event.data ? event.data.json() : {};
   } catch (error) {
-    data = {
-      title: "LOVE Messenger",
-      body: "Tu as reçu un nouveau message."
-    };
+    data = { body: event.data ? event.data.text() : "" };
   }
 
-  const title = data.title || "LOVE Messenger";
+  event.waitUntil((async () => {
+    // Une fenêtre visible reçoit déjà le message en direct : on n'affiche pas de doublon.
+    const windows = await clients.matchAll({ type: "window", includeUncontrolled: true });
+    if (windows.some((client) => client.visibilityState === "visible")) return;
 
-  const options = {
-    body: data.body || "Tu as reçu un nouveau message.",
-    data: {
-      url: data.url || "./"
-    },
-    vibrate: [200, 100, 200],
-    icon: "./assets/icon-192.png",
-    tag: data.tag,
-    renotify: Boolean(data.tag)
-  };
-
-  event.waitUntil(
-    self.registration.showNotification(title, options)
-  );
+    await self.registration.showNotification(data.title || "LOVE Messenger", {
+      body: data.body || "Nouveau message",
+      icon: data.icon || "./assets/icon-192.png",
+      badge: "./assets/icon-192.png",
+      // Une seule notification par discussion : la suivante remplace la précédente.
+      tag: data.tag || "love-messenger",
+      renotify: Boolean(data.tag),
+      vibrate: [200, 100, 200],
+      data: { url: data.url || "./" }
+    });
+  })());
 });
 
 self.addEventListener("notificationclick", (event) => {
