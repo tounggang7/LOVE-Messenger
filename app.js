@@ -19,6 +19,7 @@ const FILE_TYPES={jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image
 const REACTIONS=["❤️","😂","👍","😮","😢"];
 
 function escapeHtml(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function cleanUsername(raw){return String(raw??"").normalize("NFKC").replace(/\p{Cf}/gu,"").trim().replace(/^@/,"");}
 function notify(message,type=""){const el=$("notice"),item=document.createElement("div");item.className="status "+type;item.textContent=message;el.replaceChildren(item);setTimeout(()=>{if(el.firstChild===item)el.replaceChildren();},5000);}
 function toMs(s){return Date.parse(String(s||"").replace(/(\.\d{3})\d+/,"$1"));}
 function initial(name){return (String(name||"").trim().slice(0,1).toUpperCase())||"♥";}
@@ -270,7 +271,7 @@ function openChatMenu(){
  ],c.isGroup?"Groupe":"Discussion privée");
 }
 async function createGroup(){
- const raw=prompt("Entre les identifiants des membres, séparés par des virgules (sans @).");if(raw===null)return;const usernames=[...new Set(raw.split(",").map(x=>x.trim().replace(/^@/,"")).filter(Boolean))];if(!usernames.length){notify("Ajoute au moins un membre.","error");return;}
+ const raw=prompt("Entre les identifiants des membres, séparés par des virgules (sans @).");if(raw===null)return;const usernames=[...new Set(raw.split(",").map(x=>cleanUsername(x)).filter(Boolean))];if(!usernames.length){notify("Ajoute au moins un membre.","error");return;}
  const groupName=prompt("Nom du groupe :");if(!groupName?.trim()){notify("Le nom du groupe est obligatoire.","error");return;}
  const {data:people,error:peopleError}=await db.from("profiles").select("id,username").in("username",usernames);if(peopleError){notify("Recherche des membres impossible : "+peopleError.message,"error");return;}
  const found=new Set((people||[]).map(p=>p.username));const missing=usernames.filter(u=>!found.has(u));if(missing.length){notify("Identifiants introuvables : "+missing.join(", "),"error");return;}
@@ -511,7 +512,7 @@ function startInbox(){
 }
 async function saveProfile(){
  if(!db){notify("Supabase est indisponible.","error");return;}
- const full_name=$("profileFullName").value.trim(),username=$("profileUsername").value.trim().replace(/^@/,""),avatar_url=$("profileAvatarUrl").value.trim(),file=$("profileAvatarFile").files?.[0];
+ const full_name=$("profileFullName").value.trim(),username=cleanUsername($("profileUsername").value),avatar_url=$("profileAvatarUrl").value.trim(),file=$("profileAvatarFile").files?.[0];
  if(!full_name||!username){notify("Le nom et l'identifiant sont obligatoires.","error");return;}if(!/^[a-zA-Z0-9_]{3,30}$/.test(username)){notify("Identifiant : 3 à 30 caractères, lettres, chiffres ou _.","error");return;}if(avatar_url&&!/^https:\/\/.+/i.test(avatar_url)){notify("Le lien de photo doit commencer par https://.","error");return;}
  if(file&&(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)){notify("Photo invalide : JPG, PNG ou WebP de 5 Mo maximum.","error");return;}
  $("saveProfileBtn").disabled=true;try{
@@ -544,7 +545,7 @@ async function changeEmail(){
 }
 async function signup(){
  if(!db){notify("Supabase est indisponible.","error");return;}
- const full_name=$("signupName").value.trim(),username=$("signupUsername").value.trim().replace(/^@/,""),email=$("signupEmail").value.trim(),password=$("signupPassword").value;
+ const full_name=$("signupName").value.trim(),username=cleanUsername($("signupUsername").value),email=$("signupEmail").value.trim(),password=$("signupPassword").value;
  if(!full_name||!username||!email||!password){notify("Remplis tous les champs.","error");return;}if(!/^[a-zA-Z0-9_]{3,30}$/.test(username)){notify("Identifiant : 3 à 30 caractères, lettres, chiffres ou _.","error");return;}if(password.length<6){notify("Le mot de passe doit contenir au moins 6 caractères.","error");return;}
  $("signupBtn").disabled=true;try{const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name,username},emailRedirectTo:location.origin+location.pathname}});if(error)throw error;if(data.session&&data.user)await enterApp(data.user);else notify("Compte créé. Vérifie ta boîte e-mail et confirme ton inscription avant de te connecter.","ok");}catch(e){notify(e.message,"error");}finally{$("signupBtn").disabled=false;}
 }
