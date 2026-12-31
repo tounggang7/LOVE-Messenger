@@ -214,6 +214,21 @@ details p{margin:4px 0 0}
 .legal h3{margin-top:16px;font-size:15px;color:var(--green-dark)}
 .legal p{margin:6px 0}
 
+/* Appels audio et vidéo */
+.call-screen{position:fixed;inset:0;z-index:50;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(28px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));overflow:hidden}
+.call-remote{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#111;z-index:0}
+.call-local{position:absolute;top:calc(64px + env(safe-area-inset-top));right:12px;width:110px;height:150px;object-fit:cover;border-radius:14px;border:2px solid #fff;background:#222;z-index:1}
+.call-info{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:6vh;text-align:center}
+.call-info .avatar-lg{width:96px;height:96px;font-size:36px}
+.call-name{font-size:22px;color:var(--text)}
+.call-timer{font-variant-numeric:tabular-nums;font-size:18px;color:var(--text);font-weight:700}
+.call-remote:not(.hidden)~.call-info{text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.call-controls{position:relative;z-index:1;display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;width:100%;max-width:420px}
+.call-btn{width:60px;height:60px;font-size:24px;background:var(--field);border-color:var(--field-line)}
+.call-end{min-width:130px;min-height:var(--tap)}
+.call-screen.incoming .call-controls{gap:20px}
+.icon-btn.call-off{background:var(--red-soft);color:var(--red)}
+
 /* Tailles de texte : les champs suivent */
 html[data-text] input,html[data-text] select{font-size:inherit}
 

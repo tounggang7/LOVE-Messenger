@@ -298,6 +298,8 @@
             <strong id="chatTitle">Discussion</strong>
             <div class="small" id="chatPresence">BARODA MESSENGER</div>
           </div>
+          <button class="icon-btn" id="callAudioBtn" type="button" title="Appel audio" aria-label="Appel audio">📞</button>
+          <button class="icon-btn" id="callVideoBtn" type="button" title="Appel vidéo" aria-label="Appel vidéo">🎥</button>
           <button class="icon-btn" id="chatMenuBtn" type="button" aria-label="Options de la discussion">⋮</button>
         </div>
         <div id="messages" aria-live="polite"></div>
@@ -354,6 +356,36 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>Paramètres</span>
     </button>
   </nav>
+
+  <!-- Appel en cours -->
+  <section id="callScreen" class="call-screen hidden" role="dialog" aria-modal="true" aria-label="Appel en cours">
+    <video id="callRemote" class="call-remote hidden" autoplay playsinline></video>
+    <video id="callLocal" class="call-local hidden" autoplay playsinline muted></video>
+    <div class="call-info">
+      <div class="avatar avatar-lg" id="callAvatar" aria-hidden="true"></div>
+      <strong class="call-name" id="callName"></strong>
+      <span class="presence" id="callStatus">Appel en cours…</span>
+      <span class="call-timer" id="callTimer">00:00</span>
+    </div>
+    <div class="call-controls">
+      <button class="icon-btn call-btn" id="callMicBtn" type="button" aria-label="Couper le micro">🎙️</button>
+      <button class="icon-btn call-btn" id="callCamBtn" type="button" aria-label="Désactiver la caméra">📷</button>
+      <button class="danger call-end" id="callEndBtn" type="button">Terminer</button>
+    </div>
+  </section>
+
+  <!-- Appel entrant -->
+  <section id="incoming" class="call-screen incoming hidden" role="alertdialog" aria-modal="true" aria-label="Appel entrant">
+    <div class="call-info">
+      <span class="presence" id="incomingKind">Appel entrant</span>
+      <div class="avatar avatar-lg" id="incomingAvatar" aria-hidden="true"></div>
+      <strong class="call-name" id="incomingName"></strong>
+    </div>
+    <div class="call-controls">
+      <button class="danger call-end" id="incomingDecline" type="button">Refuser</button>
+      <button class="primary call-end" id="incomingAccept" type="button">Accepter</button>
+    </div>
+  </section>
 
   <!-- Feuille d'options (menus, actions) -->
   <dialog id="sheet" class="sheet">
