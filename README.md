@@ -1,4 +1,4 @@
-# LOVE Messenger
+# BARODA MESSENGER (anciennement LOVE Messenger)
 
 Application de messagerie web LOVE Messenger. Les discussions privées et de groupe, les pièces jointes, les messages vocaux, la présence en ligne et les accusés de lecture utilisent Supabase. Les réactions aux messages sont disponibles après application de la migration ci-dessous.
 

@@ -39,7 +39,7 @@ self.addEventListener("push", (event) => {
     const windows = await clients.matchAll({ type: "window", includeUncontrolled: true });
     if (windows.some((client) => client.visibilityState === "visible")) return;
 
-    await self.registration.showNotification(data.title || "LOVE Messenger", {
+    await self.registration.showNotification(data.title || "BARODA MESSENGER", {
       body: data.body || "Nouveau message",
       icon: data.icon || "./assets/icon-192.png",
       badge: "./assets/icon-192.png",

@@ -6,7 +6,7 @@ const db=window.supabase&&config.supabaseUrl&&config.supabasePublishableKey
  ?window.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey)
  :null;
 const $ = id => document.getElementById(id);
-const PAGE_IDS=["homePage","chatsPage","contactsPage","profilePage","settingsPage"];
+const PAGE_IDS=["homePage","chatsPage","contactsPage","profilePage","settingsPage","helpPage","legalPage"];
 const SEEN_KEY="love-messenger-seen";
 let currentUser=null,myProfile=null,activeConversation=null;
 let messageChannel=null,readChannel=null,reactionChannel=null,recorder=null,recordingStream=null,audioChunks=[],pendingAudio=null;
@@ -43,7 +43,7 @@ async function cleanRealtime(){resetRecording();bubbleCache.clear();$("messages"
 function updatePresenceDisplay(){
  filterContacts();renderConversations();
  const otherId=activeConversation?$("chatPanel").dataset.otherUserId:null;
- if($("chatPresence"))$("chatPresence").textContent=otherId?(onlineUserIds.has(otherId)?"En ligne":"Hors ligne"):"LOVE Messenger";
+ if($("chatPresence"))$("chatPresence").textContent=otherId?(onlineUserIds.has(otherId)?"En ligne":"Hors ligne"):"BARODA MESSENGER";
 }
 async function startPresence(){
  if(!currentUser)return;
@@ -207,13 +207,15 @@ function convRow(c){
  const info=document.createElement("div");info.className="conv-info";
  const top=document.createElement("div");top.className="conv-top";
  const name=document.createElement("span");name.className="conv-name";name.textContent=(c.pinned?"📌 ":"")+c.title;
+ top.appendChild(name);
+ // Compteur rouge à côté du nom, comme « tounggang7 🔴 3 »
+ if(c.unread){const b=document.createElement("span");b.className="badge";b.textContent=c.unread>99?"99+":String(c.unread);b.setAttribute("aria-label",c.unread+" non lu(s)");top.appendChild(b);}
  const time=document.createElement("span");time.className="conv-time";time.textContent=formatWhen(c.last?.created_at||null);
- top.append(name,time);
+ top.appendChild(time);
  const bottom=document.createElement("div");bottom.className="conv-bottom";
  const preview=document.createElement("span");preview.className="conv-preview";preview.textContent=previewText(c.last);
  bottom.appendChild(preview);
  if(c.muted){const m=document.createElement("span");m.className="small";m.textContent="🔕";m.setAttribute("aria-label","En sourdine");bottom.appendChild(m);}
- if(c.unread){const b=document.createElement("span");b.className="badge";b.textContent=c.unread>99?"99+":String(c.unread);b.setAttribute("aria-label",c.unread+" non lu(s)");bottom.appendChild(b);}
  info.append(top,bottom);
  const more=document.createElement("button");more.type="button";more.className="icon-btn";more.textContent="⋮";more.setAttribute("aria-label","Options de la discussion");
  more.addEventListener("click",e=>{e.stopPropagation();openConvSheet(c);});
@@ -440,7 +442,7 @@ function resetRecording(hint){
 async function toggleRecording(){
  if(recorder){stopVoice();return;}
  if(pendingAudio){notify("Termine le vocal en cours : envoie-le ou supprime-le.","error");return;}
- if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){notify("Enregistrement vocal non pris en charge. Ouvre LOVE Messenger en HTTPS avec Chrome.","error");return;}
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){notify("Enregistrement vocal non pris en charge. Ouvre BARODA MESSENGER en HTTPS avec Chrome.","error");return;}
  if(!activeConversation||!currentUser){notify("Ouvre d'abord une discussion.","error");return;}
  const conversationAtStart=activeConversation;
  let stream;
@@ -647,9 +649,9 @@ $("openArchivesBtn").addEventListener("click",async()=>{showArchived=true;$("arc
 $("quickChats").addEventListener("click",()=>goPage("chatsPage"));$("quickContacts").addEventListener("click",()=>goPage("contactsPage"));
 $("manageAccountBtn").addEventListener("click",()=>goPage("settingsPage"));
 $("settingsChangePasswordBtn").addEventListener("click",async()=>{await goPage("profilePage");$("newPassword").focus();});
-$("signOutGlobalBtn").addEventListener("click",async()=>{if(!confirm("Déconnecter LOVE Messenger sur tous les appareils ?"))return;try{await db.auth.signOut({scope:"global"});recordEvent("Déconnexion globale demandée");}catch(e){notify("Déconnexion globale impossible : "+e.message,"error");}});
+$("signOutGlobalBtn").addEventListener("click",async()=>{if(!confirm("Déconnecter BARODA MESSENGER sur tous les appareils ?"))return;try{await db.auth.signOut({scope:"global"});recordEvent("Déconnexion globale demandée");}catch(e){notify("Déconnexion globale impossible : "+e.message,"error");}});
 $("clearEventsBtn").addEventListener("click",()=>{try{localStorage.removeItem(EVENTS_KEY);renderEvents();notify("Historique local effacé.","ok");}catch(e){notify("Effacement impossible : "+e.message,"error");}});
-$("testNotificationBtn").addEventListener("click",async()=>{if(!("Notification" in window)){notify("Notifications non prises en charge par ce navigateur.","error");return;}if(Notification.permission==="default"){await Notification.requestPermission();}if(Notification.permission!=="granted"){notify("Autorisation de notification refusée.","error");return;}try{const registration=await navigator.serviceWorker.ready;await registration.showNotification("LOVE Messenger",{body:"Test de notification réussi."});}catch(e){notify("Test impossible : "+e.message,"error");return;}recordEvent("Notification locale testée");renderEvents();});
+$("testNotificationBtn").addEventListener("click",async()=>{if(!("Notification" in window)){notify("Notifications non prises en charge par ce navigateur.","error");return;}if(Notification.permission==="default"){await Notification.requestPermission();}if(Notification.permission!=="granted"){notify("Autorisation de notification refusée.","error");return;}try{const registration=await navigator.serviceWorker.ready;await registration.showNotification("BARODA MESSENGER",{body:"Test de notification réussi."});}catch(e){notify("Test impossible : "+e.message,"error");return;}recordEvent("Notification locale testée");renderEvents();});
 $("refreshChatsBtn").addEventListener("click",loadConversations);$("refreshContactsBtn").addEventListener("click",loadContacts);$("sendBtn").addEventListener("click",sendText);
 $("chatSearch").addEventListener("input",renderConversations);
 $("messageInput").addEventListener("input",()=>{if(getSettings().chatTyping&&typingChannel&&currentUser){typingChannel.send({type:"broadcast",event:"typing",payload:{user_id:currentUser.id,typing:true}});clearTimeout(typingTimer);typingTimer=setTimeout(()=>typingChannel?.send({type:"broadcast",event:"typing",payload:{user_id:currentUser.id,typing:false}}),1200);}});
@@ -658,6 +660,15 @@ $("recordBtn").addEventListener("click",toggleRecording);$("createGroupBtn").add
 $("attachBtn").addEventListener("click",()=>$("mediaInput").click());$("mediaInput").addEventListener("change",async e=>{const file=e.target.files?.[0];if(file)await sendMedia(file);e.target.value="";});
 $("backBtn").addEventListener("click",()=>goPage("chatsPage"));
 $("chatMenuBtn").addEventListener("click",openChatMenu);
+function openSubpage(id){
+ PAGE_IDS.forEach(p=>$(p).classList.toggle("hidden",p!==id));
+ $("chatPanel").classList.add("hidden");$("bottomNav").classList.remove("hidden");
+ document.querySelectorAll(".navbtn").forEach(b=>b.classList.toggle("active",b.dataset.page==="settingsPage"));
+ window.scrollTo(0,0);
+}
+$("openHelpBtn").addEventListener("click",()=>openSubpage("helpPage"));
+$("openLegalBtn").addEventListener("click",()=>openSubpage("legalPage"));
+document.querySelectorAll("[data-back]").forEach(b=>b.addEventListener("click",()=>goPage(b.dataset.back)));
 $("sheetClose").addEventListener("click",closeSheet);
 $("contactSearch").addEventListener("input",filterContacts);
 bindNavigation();

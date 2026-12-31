@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="LOVE Messenger — messagerie privée, vocaux et partage de fichiers">
+  <meta name="description" content="BARODA MESSENGER — messagerie privée, vocaux et partage de fichiers">
   <meta name="color-scheme" content="light">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="LOVE Messenger">
-  <title>LOVE Messenger</title>
+  <meta name="apple-mobile-web-app-title" content="BARODA MESSENGER">
+  <title>BARODA MESSENGER</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <link rel="stylesheet" href="./style.css">
@@ -17,7 +17,7 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><span class="logo" aria-hidden="true">♥</span><span>LOVE Messenger</span></div>
+    <div class="brand"><span class="logo" aria-hidden="true">♥</span><span>BARODA MESSENGER</span></div>
     <span class="connection" id="connectionState">Hors ligne</span>
   </header>
 
@@ -28,7 +28,7 @@
     <section id="authView" class="page">
       <div class="auth-hero">
         <div class="logo logo-lg" aria-hidden="true">♥</div>
-        <h1>Bienvenue sur LOVE</h1>
+        <h1>Bienvenue sur BARODA</h1>
         <p class="muted">Connectez-vous, partagez et restez proches.</p>
       </div>
 
@@ -65,7 +65,7 @@
         <div class="card hero">
           <div class="avatar avatar-lg" id="homeAvatar" aria-hidden="true">♥</div>
           <div class="hero-text">
-            <p class="eyebrow">Bienvenue sur ♥ LOVE Messenger</p>
+            <p class="eyebrow">Bienvenue sur ♥ BARODA MESSENGER</p>
             <h1 id="welcomeName">Bonjour</h1>
             <div class="small" id="myUsername"></div>
             <span class="presence" id="homePresence">Hors ligne</span>
@@ -201,6 +201,14 @@
         </div>
 
         <div class="group">
+          <h3 class="group-title">Aide et informations</h3>
+          <div class="card">
+            <button class="secondary full" id="openHelpBtn" type="button">Aide et assistance</button>
+            <button class="secondary full" id="openLegalBtn" type="button">Politiques et conditions d'utilisation</button>
+          </div>
+        </div>
+
+        <div class="group">
           <h3 class="group-title">Autres</h3>
           <div class="card">
             <h3>Appareils connectés</h3>
@@ -214,12 +222,71 @@
           </div>
           <div class="card">
             <h3>Aide</h3>
-            <p class="small">LOVE Messenger — messagerie privée. Pour un problème, décris-le et précise ton téléphone et ton navigateur.</p>
+            <p class="small">BARODA MESSENGER — messagerie privée. Pour un problème, décris-le et précise ton téléphone et ton navigateur.</p>
           </div>
         </div>
 
         <button class="primary full" id="saveSettingsBtn" type="button">Enregistrer les paramètres</button>
         <button class="danger full" id="logoutBtn" type="button">Déconnexion</button>
+      </section>
+
+      <!-- Aide et assistance -->
+      <section id="helpPage" class="page hidden">
+        <div class="subhead"><button class="icon-btn" data-back="settingsPage" type="button" aria-label="Retour aux paramètres">←</button><h2>Aide et assistance</h2></div>
+        <div class="card">
+          <h3>Contacter l'équipe</h3>
+          <p class="small">Adresse e-mail : tounggang7@gmail.com</p>
+          <p class="small">Téléphone / WhatsApp : +223 70 30 54 06</p>
+          <a class="btn-link primary full" href="mailto:tounggang7@gmail.com?subject=BARODA%20MESSENGER%20-%20Assistance">✉️ Contacter par e-mail</a>
+          <a class="btn-link secondary full" href="tel:+22370305406">📞 Contacter par téléphone</a>
+          <a class="btn-link secondary full" href="https://wa.me/22370305406?text=Bonjour%2C%20j%27ai%20besoin%20d%27aide%20sur%20BARODA%20MESSENGER" target="_blank" rel="noopener">💬 Contacter sur WhatsApp</a>
+          <a class="btn-link secondary full" href="mailto:tounggang7@gmail.com?subject=BARODA%20MESSENGER%20-%20Signaler%20un%20probl%C3%A8me">🚩 Signaler un problème</a>
+        </div>
+        <div class="card">
+          <h3>Questions fréquentes</h3>
+          <details><summary>Je n'arrive pas à me connecter.</summary><p class="small">Vérifie l'adresse e-mail et le mot de passe. Utilise « Mot de passe oublié » pour recevoir un lien de réinitialisation, puis vérifie tes courriers indésirables.</p></details>
+          <details><summary>Les notifications n'arrivent pas.</summary><p class="small">Autorise les notifications pour le site dans Chrome, puis active « Notifications push » dans Paramètres et enregistre.</p></details>
+          <details><summary>Comment envoyer un message vocal ?</summary><p class="small">Touche le microphone 🎙️ : enregistrement, pause, puis Arrêter. Écoute le vocal, puis touche Envoyer. Arrêter n'envoie jamais le vocal ; Supprimer l'efface.</p></details>
+          <details><summary>Comment fonctionnent les messages non lus ?</summary><p class="small">Le compteur rouge apparaît à côté du nom de la discussion. Ouvrir la discussion le remet à zéro sur cet appareil.</p></details>
+          <details><summary>Les appels vocaux et vidéo</summary><p class="small">Les appels ne sont pas encore disponibles dans cette version. Aucun bouton d'appel n'est affiché tant qu'ils ne fonctionnent pas réellement.</p></details>
+        </div>
+      </section>
+
+      <!-- Politiques -->
+      <section id="legalPage" class="page hidden">
+        <div class="subhead"><button class="icon-btn" data-back="settingsPage" type="button" aria-label="Retour aux paramètres">←</button><h2>Politiques de confidentialité et conditions d'utilisation de BARODA MESSENGER</h2></div>
+        <p class="small">Document de travail : il décrit le fonctionnement actuel de l'application et doit être relu avant diffusion.</p>
+        <div class="card legal">
+          <h3>1. Présentation</h3>
+          <p>BARODA MESSENGER est une application de messagerie privée : discussions entre deux personnes, groupes, photos, fichiers et messages vocaux.</p>
+          <h3>2. Création et sécurité des comptes</h3>
+          <p>Un compte se crée avec une adresse e-mail, un mot de passe, un nom et un identifiant. Le mot de passe est géré par le service d'authentification ; l'application ne le stocke pas. Tu es responsable de la confidentialité de ton mot de passe.</p>
+          <h3>3. Données personnelles collectées</h3>
+          <p>Nous traitons : l'adresse e-mail (connexion), le nom, l'identifiant, la photo de profil si tu en ajoutes une, la liste de tes contacts, tes messages, fichiers et vocaux, les accusés de lecture et réactions, les préférences de discussion (épingle, archive, sourdine), l'identifiant de notification push de ton navigateur, et ta présence en ligne pendant que l'application est ouverte.</p>
+          <p>Ces données servent à faire fonctionner la messagerie, afficher les notifications et la présence, et sécuriser le compte. Elles ne sont pas vendues.</p>
+          <h3>4. Messages privés et groupes</h3>
+          <p>Seuls les membres d'une discussion peuvent lire ses messages. Un message supprimé « pour tous » est remplacé par la mention « Message supprimé ». Les messages ne sont pas chiffrés de bout en bout.</p>
+          <h3>5. Photos, vidéos et fichiers</h3>
+          <p>Les fichiers sont envoyés à un espace de stockage privé. Taille maximale : 10 Mo par fichier. Formats acceptés : images, vidéos, audio, PDF, documents Office, texte et ZIP. Ne partage pas de contenu illicite.</p>
+          <h3>6. Microphone et caméra</h3>
+          <p>Le microphone n'est utilisé que lorsque tu appuies sur le bouton d'enregistrement vocal. Rien n'est envoyé sans que tu touches Envoyer. Le navigateur demande ton autorisation.</p>
+          <h3>7. Appels vocaux et vidéo</h3>
+          <p>Ces fonctions ne sont pas disponibles dans cette version.</p>
+          <h3>8. Notifications</h3>
+          <p>Les notifications push sont optionnelles. Tu peux les désactiver dans Paramètres ou dans les réglages de ton navigateur.</p>
+          <h3>9. Conservation et suppression des données</h3>
+          <p>Les données sont conservées tant que ton compte existe. Pour demander la suppression de ton compte et de tes données, écris à tounggang7@gmail.com depuis l'adresse liée à ton compte. Une suppression n'est pas instantanée dans l'application pour le moment.</p>
+          <h3>10. Responsabilités des utilisateurs</h3>
+          <p>Tu réponds du contenu que tu envoies et du respect des droits des autres personnes.</p>
+          <h3>11. Comportements interdits</h3>
+          <p>Harcèlement, menaces, contenus sexuels impliquant des mineurs, fraude, usurpation d'identité, diffusion de logiciels malveillants et atteinte à la sécurité du service sont interdits.</p>
+          <h3>12. Signalement et blocage</h3>
+          <p>Signale un problème ou un comportement abusif par e-mail à tounggang7@gmail.com. Le blocage d'utilisateurs n'est pas encore disponible dans cette version.</p>
+          <h3>13. Modification des conditions</h3>
+          <p>Ces conditions peuvent évoluer. La version affichée dans l'application fait foi.</p>
+          <h3>14. Contact et assistance</h3>
+          <p>tounggang7@gmail.com · +223 70 30 54 06 (WhatsApp).</p>
+        </div>
       </section>
 
       <!-- Conversation -->
@@ -229,7 +296,7 @@
           <div class="avatar" id="chatAvatar" aria-hidden="true">♥</div>
           <div class="grow chat-title">
             <strong id="chatTitle">Discussion</strong>
-            <div class="small" id="chatPresence">LOVE Messenger</div>
+            <div class="small" id="chatPresence">BARODA MESSENGER</div>
           </div>
           <button class="icon-btn" id="chatMenuBtn" type="button" aria-label="Options de la discussion">⋮</button>
         </div>

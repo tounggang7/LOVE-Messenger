@@ -95,9 +95,10 @@ input[type="file"]{padding:9px;min-height:0}
 .conv-name{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .conv-time{font-size:12px;color:var(--muted);flex-shrink:0}
 .conv-preview{flex:1;min-width:0;font-size:14px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
-.conv.unread .conv-name{color:#000}
-.conv.unread .conv-preview{color:var(--text);font-weight:600}
-.badge{min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:var(--green);color:#fff;font-size:12px;font-weight:800;display:inline-grid;place-items:center;flex-shrink:0}
+.conv.unread .conv-name{color:#1565c0;font-weight:800}
+.conv.unread .conv-preview{color:#1565c0;font-weight:600}
+.badge{min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:var(--red);color:#fff;font-size:12px;font-weight:800;display:inline-grid;place-items:center;flex-shrink:0}
+.conv-top .badge{margin-left:2px}
 .badge.pin{background:var(--yellow-soft);color:var(--yellow-dark);border:1px solid var(--yellow-line);min-width:auto;padding:0 6px}
 .list-card .icon-btn{width:38px;height:38px;font-size:18px;border:0;background:transparent}
 
@@ -201,6 +202,17 @@ input[type="file"]{padding:9px;min-height:0}
 .device-icon{width:42px;height:42px;border-radius:12px;border:1px solid var(--yellow-line);display:grid;place-items:center;color:var(--yellow-dark);background:var(--yellow-soft)}
 .event-list{max-height:180px;overflow:auto;margin-bottom:8px}
 .event-item{border-bottom:1px solid #eef2f0;padding:7px 0}
+
+/* Sous-pages : aide et politiques */
+.subhead{display:flex;align-items:center;gap:10px;margin:4px 0 12px}
+.subhead h2{margin:0;font-size:18px}
+.btn-link{text-decoration:none;margin-top:10px}
+.btn-link.primary,.btn-link.secondary{box-sizing:border-box}
+details{border-bottom:1px solid #eef2f0;padding:10px 2px}
+details summary{font-weight:700;cursor:pointer;min-height:var(--tap);display:flex;align-items:center}
+details p{margin:4px 0 0}
+.legal h3{margin-top:16px;font-size:15px;color:var(--green-dark)}
+.legal p{margin:6px 0}
 
 /* Tailles de texte : les champs suivent */
 html[data-text] input,html[data-text] select{font-size:inherit}
