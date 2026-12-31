@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="LOVE Messenger — messagerie privée, vocaux et partage de fichiers">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="LOVE Messenger">
@@ -16,167 +16,231 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-  <header>
-    <div class="brand"><div class="logo">♥</div><span>LOVE Messenger</span></div>
+  <header class="topbar">
+    <div class="brand"><span class="logo" aria-hidden="true">♥</span><span>LOVE Messenger</span></div>
     <span class="connection" id="connectionState">Hors ligne</span>
   </header>
 
   <div id="notice" aria-live="polite"></div>
 
   <main>
-    <section id="authView" class="card">
-      <h1>Bienvenue sur LOVE ♥</h1>
-      <p>Connectez-vous, partagez et restez proches.</p>
+    <!-- Connexion / inscription -->
+    <section id="authView" class="page">
+      <div class="auth-hero">
+        <div class="logo logo-lg" aria-hidden="true">♥</div>
+        <h1>Bienvenue sur LOVE</h1>
+        <p class="muted">Connectez-vous, partagez et restez proches.</p>
+      </div>
 
-      <div class="auth-grid">
-        <div>
-          <h2>Connexion</h2>
-          <label for="loginEmail">Adresse e-mail</label>
-          <input id="loginEmail" type="email" autocomplete="email" placeholder="votre@email.com">
-          <label for="loginPassword">Mot de passe</label>
-          <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Votre mot de passe">
-          <button class="primary full" id="loginBtn" type="button">Se connecter</button>
-          <button class="secondary full" id="forgotPasswordBtn" type="button">Mot de passe oublié</button>
-        </div>
+      <div class="card">
+        <h2>Connexion</h2>
+        <label for="loginEmail">Adresse e-mail</label>
+        <input id="loginEmail" type="email" autocomplete="email" placeholder="votre@email.com">
+        <label for="loginPassword">Mot de passe</label>
+        <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Votre mot de passe">
+        <button class="primary full" id="loginBtn" type="button">Se connecter</button>
+        <button class="secondary full" id="forgotPasswordBtn" type="button">Mot de passe oublié</button>
+      </div>
 
-        <div>
-          <button class="primary full" id="showSignupBtn" type="button">Créer un compte</button>
-          <div id="signupFields" class="hidden">
-            <h2>Créer un compte</h2>
-            <label for="signupName">Nom complet</label>
-            <input id="signupName" autocomplete="name" placeholder="Votre nom">
-            <label for="signupUsername">Nom d'utilisateur</label>
-            <input id="signupUsername" autocomplete="username" placeholder="ex. tounggang7">
-            <label for="signupEmail">Adresse e-mail</label>
-            <input id="signupEmail" type="email" autocomplete="email" placeholder="votre@email.com">
-            <label for="signupPassword">Mot de passe</label>
-            <input id="signupPassword" type="password" autocomplete="new-password" placeholder="Au moins 6 caractères">
-            <button class="primary full" id="signupBtn" type="button">Valider l'inscription</button>
-          </div>
+      <div class="card">
+        <button class="secondary full" id="showSignupBtn" type="button">Créer un compte</button>
+        <div id="signupFields" class="hidden">
+          <h2 class="mt">Créer un compte</h2>
+          <label for="signupName">Nom complet</label>
+          <input id="signupName" autocomplete="name" placeholder="Votre nom">
+          <label for="signupUsername">Nom d'utilisateur</label>
+          <input id="signupUsername" autocomplete="username" placeholder="ex. tounggang7">
+          <label for="signupEmail">Adresse e-mail</label>
+          <input id="signupEmail" type="email" autocomplete="email" placeholder="votre@email.com">
+          <label for="signupPassword">Mot de passe</label>
+          <input id="signupPassword" type="password" autocomplete="new-password" placeholder="Au moins 6 caractères">
+          <button class="primary full" id="signupBtn" type="button">Valider l'inscription</button>
         </div>
       </div>
     </section>
 
     <section id="appView" class="hidden">
-      <div class="card">
-        <div class="row" style="justify-content:space-between">
-          <div><h2 id="welcomeName">Bonjour</h2><div class="small" id="myUsername"></div></div>
+      <!-- 1. Accueil : tableau de bord -->
+      <section id="homePage" class="page">
+        <div class="card hero">
+          <div class="avatar avatar-lg" id="homeAvatar" aria-hidden="true">♥</div>
+          <div class="hero-text">
+            <p class="eyebrow">Bienvenue sur ♥ LOVE Messenger</p>
+            <h1 id="welcomeName">Bonjour</h1>
+            <div class="small" id="myUsername"></div>
+            <span class="presence" id="homePresence">Hors ligne</span>
+          </div>
         </div>
-      </div>
 
-      <nav class="tabs" aria-label="Navigation">
-        <button class="tab active" data-page="chatsPage" type="button">Discussions</button>
-        <button class="tab" data-page="contactsPage" type="button">Contacts</button>
-        <button class="tab" data-page="profilePage" type="button">Mon profil</button>
-        <button class="tab" data-page="settingsPage" type="button">Paramètres</button>
-      </nav>
+        <div class="stats">
+          <div class="stat"><b id="statUnread">0</b><span>Messages non lus</span></div>
+          <div class="stat"><b id="statContacts">0</b><span>Contacts</span></div>
+        </div>
 
-      <section id="chatsPage" class="card">
-        <div class="row" style="justify-content:space-between"><h2>Mes discussions</h2><button class="secondary" id="refreshChatsBtn" type="button">Actualiser</button></div>
-        <div id="chatList" class="small"></div>
-        <button class="secondary full" id="archivedBtn" type="button">Voir les archives</button>
+        <div class="quick">
+          <button class="primary" id="quickChats" type="button">💬 Discussions</button>
+          <button class="secondary" id="quickContacts" type="button">👥 Contacts</button>
+        </div>
+
+        <h2 class="section-title">Dernières activités</h2>
+        <div class="card list-card" id="recentList"></div>
       </section>
 
-      <section id="contactsPage" class="card hidden">
-        <div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2>Rechercher des contacts</h2><button class="primary" id="createGroupBtn" type="button">＋ Groupe</button></div>
-        <input id="contactSearch" placeholder="Nom ou identifiant">
-        <div id="contactList" style="margin-top:10px"></div>
+      <!-- 2. Discussions -->
+      <section id="chatsPage" class="page hidden">
+        <div class="page-head">
+          <h2>Discussions</h2>
+          <div class="head-actions">
+            <button class="secondary" id="archivedBtn" type="button">Archives</button>
+            <button class="secondary" id="refreshChatsBtn" type="button">Actualiser</button>
+          </div>
+        </div>
+        <input id="chatSearch" type="search" placeholder="Rechercher une discussion" aria-label="Rechercher une discussion">
+        <div class="card list-card" id="chatList"></div>
       </section>
 
-      <section id="profilePage" class="card hidden">
+      <!-- 3. Contacts -->
+      <section id="contactsPage" class="page hidden">
+        <div class="page-head">
+          <div><h2>Contacts</h2><div class="small" id="contactCount"></div></div>
+          <div class="head-actions">
+            <button class="secondary" id="refreshContactsBtn" type="button">Actualiser</button>
+            <button class="primary" id="createGroupBtn" type="button">＋ Groupe</button>
+          </div>
+        </div>
+        <input id="contactSearch" type="search" placeholder="Rechercher un utilisateur (nom ou @identifiant)" aria-label="Rechercher un utilisateur">
+        <div class="card list-card" id="contactList"></div>
+      </section>
+
+      <!-- 4. Mon profil -->
+      <section id="profilePage" class="page hidden">
         <h2>Mon profil</h2>
-        <div class="profile-head">
-          <div class="avatar" id="profileAvatarPreview">♥</div>
-          <div><strong id="profileDisplayName"></strong><div class="small" id="profileDisplayUsername"></div></div>
+        <div class="card">
+          <div class="profile-head">
+            <div class="avatar avatar-lg" id="profileAvatarPreview" aria-hidden="true">♥</div>
+            <div class="grow">
+              <strong id="profileDisplayName" class="big"></strong>
+              <div class="small" id="profileDisplayUsername"></div>
+              <span class="presence" id="profileStatus">Hors ligne</span>
+            </div>
+          </div>
         </div>
-        <label for="profileFullName">Nom complet</label>
-        <input id="profileFullName" maxlength="80" placeholder="Votre nom complet">
-        <label for="profileUsername">Nom d'utilisateur</label>
-        <input id="profileUsername" maxlength="30" placeholder="Votre identifiant">
-        <label for="profileAvatarFile">Photo de profil (JPG, PNG ou WebP — 5 Mo maximum)</label>
-        <input id="profileAvatarFile" type="file" accept="image/jpeg,image/png,image/webp">
-        <label for="profileAvatarUrl">Ou lien de photo (facultatif)</label>
-        <input id="profileAvatarUrl" type="url" placeholder="https://...">
-        <button class="primary full" id="saveProfileBtn" type="button">Enregistrer le profil</button>
-        <div class="divider"></div>
-        <h3>Sécurité du compte</h3>
-        <label for="newPassword">Nouveau mot de passe</label>
-        <input id="newPassword" type="password" autocomplete="new-password" minlength="6" placeholder="6 caractères minimum">
-        <button class="secondary full" id="changePasswordBtn" type="button">Changer mon mot de passe</button>
-        <p class="small">Ton adresse e-mail de connexion n'est pas affichée aux autres membres.</p>
+
+        <div class="card">
+          <h3>Informations personnelles</h3>
+          <label for="profileFullName">Nom complet</label>
+          <input id="profileFullName" maxlength="80" placeholder="Votre nom complet">
+          <label for="profileUsername">Identifiant</label>
+          <input id="profileUsername" maxlength="30" placeholder="Votre identifiant">
+          <label for="profileAvatarFile">Changer la photo (JPG, PNG ou WebP — 5 Mo max)</label>
+          <input id="profileAvatarFile" type="file" accept="image/jpeg,image/png,image/webp">
+          <label for="profileAvatarUrl">Ou lien de photo (facultatif)</label>
+          <input id="profileAvatarUrl" type="url" placeholder="https://...">
+          <button class="primary full" id="saveProfileBtn" type="button">Enregistrer le profil</button>
+        </div>
+
+        <div class="card">
+          <h3>Sécurité</h3>
+          <label for="newPassword">Nouveau mot de passe</label>
+          <input id="newPassword" type="password" autocomplete="new-password" minlength="6" placeholder="6 caractères minimum">
+          <button class="secondary full" id="changePasswordBtn" type="button">Changer mon mot de passe</button>
+          <button class="secondary full" id="manageAccountBtn" type="button">Gérer les informations du compte</button>
+          <p class="small">Ton adresse e-mail de connexion n'est pas affichée aux autres membres.</p>
+        </div>
       </section>
 
-      <section id="settingsPage" class="card hidden">
+      <!-- 5. Paramètres -->
+      <section id="settingsPage" class="page hidden">
         <h2>Paramètres</h2>
 
-        <div class="settings-grid">
-          <article class="settings-card">
-            <h3>Compte</h3>
+        <div class="group">
+          <h3 class="group-title">Compte</h3>
+          <div class="card">
             <label>Adresse e-mail</label>
             <div id="settingsEmail" class="setting-value">Non disponible</div>
             <label for="newEmail">Nouvelle adresse e-mail</label>
             <input id="newEmail" type="email" autocomplete="email" placeholder="nouvelle@email.com">
             <button class="secondary full" id="changeEmailBtn" type="button">Demander le changement d’e-mail</button>
             <button class="secondary full" id="settingsChangePasswordBtn" type="button">Modifier le mot de passe</button>
-          </article>
+          </div>
+        </div>
 
-          <article class="settings-card">
-            <h3>Appareils connectés</h3>
-            <div class="device-row"><span class="device-icon">◉</span><div><strong id="deviceName">Cet appareil</strong><div class="small" id="deviceDetails">Session active</div></div></div>
-            <button class="danger full" id="signOutGlobalBtn" type="button">Déconnecter tous les appareils</button>
-          </article>
-
-          <article class="settings-card">
-            <h3>Confidentialité</h3>
+        <div class="group">
+          <h3 class="group-title">Confidentialité</h3>
+          <div class="card">
             <label class="switch-row"><span>Masquer mon adresse e-mail</span><input id="privacyHideEmail" type="checkbox" checked></label>
             <label class="switch-row"><span>Afficher mon statut de présence</span><input id="privacyPresence" type="checkbox" checked></label>
-            <label class="switch-row"><span>Autoriser les accusés de lecture</span><input id="privacyReadReceipts" type="checkbox" checked></label>
-          </article>
+            <label class="switch-row"><span>Accusés de lecture</span><input id="privacyReadReceipts" type="checkbox" checked></label>
+          </div>
+        </div>
 
-          <article class="settings-card">
-            <h3>Discussions</h3>
+        <div class="group">
+          <h3 class="group-title">Notifications</h3>
+          <div class="card">
+            <label class="switch-row"><span>Notifications push</span><input id="notificationsEnabled" type="checkbox"></label>
+            <button class="secondary full" id="testNotificationBtn" type="button">Tester une notification</button>
+            <p class="small">Coche la case puis « Enregistrer les paramètres » pour recevoir les messages même application fermée.</p>
+          </div>
+        </div>
+
+        <div class="group">
+          <h3 class="group-title">Discussions</h3>
+          <div class="card">
             <label class="switch-row"><span>Entrée pour envoyer</span><input id="chatEnterToSend" type="checkbox" checked></label>
             <label class="switch-row"><span>Afficher l'état « en train d'écrire »</span><input id="chatTyping" type="checkbox" checked></label>
-          </article>
+            <button class="secondary full" id="openArchivesBtn" type="button">Voir les discussions archivées</button>
+          </div>
+        </div>
 
-          <article class="settings-card">
-            <h3>Apparence</h3>
-            <label for="appearanceTheme">Thème</label>
-            <select id="appearanceTheme"><option value="dark">Or et noir</option><option value="night">Nuit profonde</option></select>
-            <label class="switch-row"><span>Interface compacte</span><input id="appearanceCompact" type="checkbox"></label>
-          </article>
+        <div class="group">
+          <h3 class="group-title">Apparence</h3>
+          <div class="card">
+            <label for="appearanceTextSize">Taille du texte</label>
+            <select id="appearanceTextSize"><option value="normal">Normale</option><option value="large">Grande</option><option value="xlarge">Très grande</option></select>
+          </div>
+        </div>
 
-          <article class="settings-card">
-            <h3>Notifications</h3>
-            <label class="switch-row"><span>Notifications push</span><input id="notificationsEnabled" type="checkbox"></label>
-            <button class="secondary full" id="testNotificationBtn" type="button">Tester une notification locale</button>
-            <p class="small">Coche la case puis « Enregistrer les paramètres » pour recevoir les messages même application fermée.</p>
-          </article>
-
-          <article class="settings-card">
-            <h3>Événements</h3>
+        <div class="group">
+          <h3 class="group-title">Autres</h3>
+          <div class="card">
+            <h3>Appareils connectés</h3>
+            <div class="device-row"><span class="device-icon" aria-hidden="true">◉</span><div class="grow"><strong id="deviceName">Cet appareil</strong><div class="small" id="deviceDetails">Session active</div></div></div>
+            <button class="danger full" id="signOutGlobalBtn" type="button">Déconnecter tous les appareils</button>
+          </div>
+          <div class="card">
+            <h3>Historique local</h3>
             <div id="settingsEvents" class="event-list small">Aucun événement enregistré.</div>
             <button class="secondary full" id="clearEventsBtn" type="button">Effacer l'historique local</button>
-          </article>
+          </div>
+          <div class="card">
+            <h3>Aide</h3>
+            <p class="small">LOVE Messenger — messagerie privée. Pour un problème, décris-le et précise ton téléphone et ton navigateur.</p>
+          </div>
         </div>
 
         <button class="primary full" id="saveSettingsBtn" type="button">Enregistrer les paramètres</button>
         <button class="danger full" id="logoutBtn" type="button">Déconnexion</button>
       </section>
 
-      <section id="chatPanel" class="card hidden">
+      <!-- Conversation -->
+      <section id="chatPanel" class="chat-page hidden">
         <div class="chat-head">
-          <button class="secondary" id="backBtn" type="button">←</button>
-          <div class="grow"><strong id="chatTitle">Discussion</strong><div class="small" id="chatPresence">LOVE Messenger</div></div>
+          <button class="icon-btn" id="backBtn" type="button" aria-label="Retour">←</button>
+          <div class="avatar" id="chatAvatar" aria-hidden="true">♥</div>
+          <div class="grow chat-title">
+            <strong id="chatTitle">Discussion</strong>
+            <div class="small" id="chatPresence">LOVE Messenger</div>
+          </div>
+          <button class="icon-btn" id="chatMenuBtn" type="button" aria-label="Options de la discussion">⋮</button>
         </div>
         <div id="messages" aria-live="polite"></div>
         <div id="typingHint" class="typing" aria-live="polite"></div>
         <div class="composer">
-          <input id="messageInput" maxlength="5000" placeholder="Écrire un message..." aria-label="Message">
-          <button class="filebtn" id="attachBtn" type="button" title="Photo ou fichier">＋</button>
+          <button class="icon-btn" id="attachBtn" type="button" title="Photo ou fichier" aria-label="Joindre un fichier">＋</button>
           <input id="mediaInput" type="file" accept="image/*,video/*,audio/*,.pdf,.txt,.csv,.zip,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt" class="hidden">
-          <button class="iconbtn" id="recordBtn" type="button" title="Enregistrer un vocal" aria-label="Enregistrer un vocal">🎙️</button>
-          <button class="iconbtn" id="sendBtn" type="button" title="Envoyer">➤</button>
+          <input id="messageInput" maxlength="5000" placeholder="Écrire un message" aria-label="Message">
+          <button class="icon-btn mic" id="recordBtn" type="button" title="Enregistrer un vocal" aria-label="Enregistrer un vocal">🎙️</button>
+          <button class="icon-btn send" id="sendBtn" type="button" title="Envoyer" aria-label="Envoyer">➤</button>
         </div>
         <section id="voicePanel" class="voice-panel hidden" aria-live="polite">
           <div id="voiceRecord" class="voice-row hidden">
@@ -188,13 +252,13 @@
           </div>
           <div id="voiceReview" class="hidden">
             <div class="voice-row">
-              <button class="secondary" id="voicePlayBtn" type="button" title="Écouter">▶️</button>
+              <button class="secondary" id="voicePlayBtn" type="button" title="Écouter" aria-label="Écouter">▶️</button>
               <div class="voice-wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
               <div class="voice-timer" id="voiceDuration">00:00</div>
             </div>
-            <div class="row" style="margin-top:10px">
-              <button class="danger" id="voiceDiscardBtn" type="button">🔴 Supprimer</button>
-              <button class="primary" id="voiceSendBtn" type="button">🟢 Envoyer</button>
+            <div class="row voice-actions">
+              <button class="danger" id="voiceDiscardBtn" type="button">Supprimer</button>
+              <button class="primary" id="voiceSendBtn" type="button">Envoyer</button>
             </div>
           </div>
           <div id="voiceBusy" class="hidden"><div class="small">Envoi du vocal en cours…</div><div class="voice-bar"><i></i></div></div>
@@ -205,12 +269,35 @@
     </section>
   </main>
 
-  <nav class="bottom hidden" id="bottomNav">
-    <button data-page="chatsPage" type="button"><b>⌂</b>Accueil</button>
-    <button data-page="contactsPage" type="button"><b>♧</b>Contacts</button>
-    <button data-page="chatsPage" type="button"><b>●</b>Messages</button>
-    <button data-page="settingsPage" type="button"><b>⚙</b>Paramètres</button>
+  <!-- Barre de navigation fixe -->
+  <nav class="bottom hidden" id="bottomNav" aria-label="Navigation principale">
+    <button class="navbtn" data-page="homePage" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Accueil</span>
+    </button>
+    <button class="navbtn" data-page="chatsPage" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg><span>Discussions</span><i class="nbadge hidden" id="navUnread"></i>
+    </button>
+    <button class="navbtn" data-page="contactsPage" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4a4 4 0 010 8"/><path d="M22 21c0-3-1.5-5-4-5.7"/></svg><span>Contacts</span>
+    </button>
+    <button class="navbtn" data-page="profilePage" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>Mon profil</span>
+    </button>
+    <button class="navbtn" data-page="settingsPage" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>Paramètres</span>
+    </button>
   </nav>
+
+  <!-- Feuille d'options (menus, actions) -->
+  <dialog id="sheet" class="sheet">
+    <div class="sheet-inner">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <div class="sheet-title" id="sheetTitle"></div>
+      <div class="small sheet-sub" id="sheetSubtitle"></div>
+      <div id="sheetBody"></div>
+      <button class="secondary full" id="sheetClose" type="button">Fermer</button>
+    </div>
+  </dialog>
 
   <script src="./config.js"></script>
   <script src="./app.js"></script>
