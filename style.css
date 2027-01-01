@@ -1,8 +1,8 @@
-/* ===== LOVE Messenger — interface claire : fond blanc, vert / jaune / rouge ===== */
+/* ===== BARODA MESSENGER — interface claire : fond blanc, vert / jaune / rouge ===== */
 :root{
-  --green:#138a45;--green-dark:#0f6b38;--green-soft:#eaf8ef;--green-line:#a9e0bd;
-  --yellow:#ffd84d;--yellow-dark:#7a5b00;--yellow-soft:#fff8d6;--yellow-line:#f2b705;
-  --red:#c62a3a;--red-soft:#fdeef0;--red-line:#f3b8bd;
+  --green:#0e8a2c;--green-dark:#0a6b22;--green-soft:#e8f8ec;--green-line:#9fdcae;
+  --yellow:#FCD116;--yellow-dark:#735e00;--yellow-soft:#fff7cf;--yellow-line:#FCD116;
+  --red:#CE1126;--red-soft:#fdeef0;--red-line:#f3b8bd;
   --text:#16201a;--muted:#5f6b64;--line:#e3e8e5;--surface:#ffffff;--field:#f6f8f7;--field-line:#cfd8d2;
   --radius:16px;--tap:48px;
 }
@@ -59,7 +59,7 @@ p{line-height:1.45;color:#2b3530}
 /* Boutons */
 .primary,.secondary,.danger{min-height:var(--tap);border:1px solid transparent;border-radius:14px;padding:11px 16px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .08s ease,filter .15s}
 .primary:active,.secondary:active,.danger:active,.icon-btn:active{transform:scale(.97)}
-.primary{background:linear-gradient(135deg,#2bc46a,var(--green));color:#fff;box-shadow:0 4px 12px rgba(19,138,69,.22)}
+.primary{background:linear-gradient(135deg,#0e8a2c,var(--green-dark));color:#fff;box-shadow:0 4px 12px rgba(14,138,44,.22)}
 .secondary{background:var(--field);color:var(--text);border-color:var(--field-line)}
 .danger{background:var(--red);color:#fff}
 .full{width:100%;margin-top:10px}
@@ -75,7 +75,7 @@ p{line-height:1.45;color:#2b3530}
 label{display:block;color:#4d5a53;font-size:13px;margin:12px 0 5px}
 input,textarea,select{width:100%;min-height:var(--tap);padding:11px 13px;background:var(--field);color:var(--text);border:1px solid var(--field-line);border-radius:12px;outline:none}
 input::placeholder,textarea::placeholder{color:#8a958f}
-input:focus,textarea:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(19,138,69,.15)}
+input:focus,textarea:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(14,138,44,.15)}
 input[type="checkbox"]{width:22px;height:22px;min-height:0;accent-color:var(--green);flex-shrink:0}
 input[type="file"]{padding:9px;min-height:0}
 .status{padding:10px 12px;border-radius:12px;background:var(--field);color:#2b3530;font-size:14px;margin:8px 0;overflow-wrap:anywhere;box-shadow:0 4px 14px rgba(22,32,26,.12)}
@@ -95,8 +95,8 @@ input[type="file"]{padding:9px;min-height:0}
 .conv-name{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .conv-time{font-size:12px;color:var(--muted);flex-shrink:0}
 .conv-preview{flex:1;min-width:0;font-size:14px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
-.conv.unread .conv-name{color:#1565c0;font-weight:800}
-.conv.unread .conv-preview{color:#1565c0;font-weight:600}
+.conv.unread .conv-name{color:var(--red);font-weight:800}
+.conv.unread .conv-preview{color:var(--red);font-weight:600}
 .badge{min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:var(--red);color:#fff;font-size:12px;font-weight:800;display:inline-grid;place-items:center;flex-shrink:0}
 .conv-top .badge{margin-left:2px}
 .badge.pin{background:var(--yellow-soft);color:var(--yellow-dark);border:1px solid var(--yellow-line);min-width:auto;padding:0 6px}
@@ -242,3 +242,13 @@ html[data-text] input,html[data-text] select{font-size:inherit}
   .navbtn svg{width:22px;height:22px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Drapeau du Mali : vert, jaune, rouge */
+:root{--mali:linear-gradient(90deg,#14B53A 0 33.33%,#FCD116 33.33% 66.66%,#CE1126 66.66%)}
+.topbar::after,.bottom::before{content:"";position:absolute;left:0;right:0;height:5px;background:var(--mali)}
+.topbar::after{bottom:-1px}
+.bottom::before{top:-1px}
+.brand .logo,.logo-lg{background:var(--mali);border:0;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.65)}
+.hero,.auth-hero{position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:var(--mali)}
+.secondary{background:var(--yellow-soft);border-color:var(--yellow)}

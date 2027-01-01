@@ -1,5 +1,5 @@
 
-const CACHE_NAME="love-messenger-v8";
+const CACHE_NAME="love-messenger-v9";
 const STATIC_ASSETS=["./","./index.html","./style.css","./config.js","./app.js","./sw-register.js","./manifest.json","./assets/love-icon.svg","./assets/icon-192.png","./sw.js"];
 
 self.addEventListener("install",(event)=>{

@@ -40,6 +40,46 @@ Deno.serve(async (req) => {
   // La clé publique peut être donnée au client. La clé privée ne sort jamais.
   if (body.action === "public-key") return reply({ publicKey });
 
+  // Appel entrant : notifie le destinataire seulement s'il partage une discussion avec l'appelant.
+  // Le nom est lu en base, jamais envoyé par le client.
+  if (body.action === "call") {
+    const to = String(body.to ?? ""), callId = String(body.callId ?? ""), video = Boolean(body.video);
+    if (!to || to === user.id || !/^[0-9a-f-]{36}$/i.test(callId)) return reply({ error: "Appel invalide" }, 400);
+    const { data: mine } = await db.from("conversation_members").select("conversation_id").eq("user_id", user.id);
+    const myConvs = (mine ?? []).map((r: any) => r.conversation_id);
+    if (!myConvs.length) return reply({ error: "Pas de discussion partagée" }, 403);
+    const { count } = await db.from("conversation_members").select("conversation_id", { count: "exact", head: true })
+      .eq("user_id", to).in("conversation_id", myConvs);
+    if (!count) return reply({ error: "Pas de discussion partagée" }, 403);
+
+    const [{ data: subs }, { data: profile }] = await Promise.all([
+      db.from("push_subscriptions").select("id,endpoint,p256dh,auth").eq("user_id", to).eq("is_active", true),
+      db.from("profiles").select("full_name,username").eq("id", user.id).maybeSingle(),
+    ]);
+    const name = profile?.full_name || profile?.username || "Membre";
+    const payload = JSON.stringify({
+      title: "📞 Appel entrant",
+      body: `${name} — appel ${video ? "vidéo" : "audio"}`,
+      tag: "call-" + callId,
+      url: "./?call=" + callId,
+      type: "call",
+      requireInteraction: true,
+    });
+    let sent = 0;
+    await Promise.all((subs ?? []).map(async (s: any) => {
+      try {
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+          payload, { TTL: 60, urgency: "high" });
+        sent++;
+      } catch (e: any) {
+        if (e.statusCode === 404 || e.statusCode === 410) {
+          await db.from("push_subscriptions").update({ is_active: false }).eq("id", s.id);
+        } else console.error("Push appel", e.statusCode);
+      }
+    }));
+    return reply({ sent });
+  }
+
   const messageId = body.message_id;
   if (!messageId) return reply({ error: "message_id manquant" }, 400);
 
@@ -57,7 +97,7 @@ Deno.serve(async (req) => {
     db.from("profiles").select("full_name,username,avatar_url").eq("id", user.id).maybeSingle(),
     db.from("conversations").select("name,is_group").eq("id", m.conversation_id).maybeSingle(),
   ]);
-  const senderName = sender?.full_name || sender?.username || "LOVE Messenger";
+  const senderName = sender?.full_name || sender?.username || "BARODA MESSENGER";
   const title = conv?.is_group ? (conv.name || "Groupe") : senderName;
   const text = conv?.is_group ? `${senderName} : ${preview(m)}` : preview(m);
   const icon = sender?.avatar_url && /^https:\/\//.test(sender.avatar_url) ? sender.avatar_url : undefined;

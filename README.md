@@ -1,6 +1,6 @@
 # BARODA MESSENGER (anciennement LOVE Messenger)
 
-Application de messagerie web LOVE Messenger. Les discussions privées et de groupe, les pièces jointes, les messages vocaux, la présence en ligne et les accusés de lecture utilisent Supabase. Les réactions aux messages sont disponibles après application de la migration ci-dessous.
+Application de messagerie web BARODA MESSENGER. Les discussions privées et de groupe, les pièces jointes, les messages vocaux, la présence en ligne et les accusés de lecture utilisent Supabase. Les réactions aux messages sont disponibles après application de la migration ci-dessous.
 
 `config.js` contient uniquement l’URL Supabase et la clé publishable/anon, destinée au client. Ne placez jamais de clé `service_role`, de clé privée VAPID ou d’autre secret dans ce fichier. Le manifeste et le service worker préparent l’installation PWA sur les navigateurs compatibles.
 

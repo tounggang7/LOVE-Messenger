@@ -1,4 +1,4 @@
-# ♥ LOVE Messenger — rapport final
+# ♥ BARODA MESSENGER — rapport final
 
 ## 1. Erreurs trouvées
 - **Faille grave** : tout compte connecté pouvait s'ajouter à une conversation dont il connaissait l'identifiant, et la lire.

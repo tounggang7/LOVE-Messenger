@@ -99,7 +99,7 @@ Deno.serve(async (request) => {
 
   let recipientIds: string[] = [];
   let conversationId: string | null = null;
-  let senderName = "LOVE Messenger";
+  let senderName = "BARODA MESSENGER";
   let messagePreview = "";
   let messageType = "text";
 
@@ -202,7 +202,7 @@ Deno.serve(async (request) => {
     }
 
     const showPreview = isTest || preferences.get(subscription.user_id) === true;
-    const title = isTest ? "LOVE Messenger — test" : senderName;
+    const title = isTest ? "BARODA MESSENGER — test" : senderName;
     const body = isTest
       ? messagePreview
       : showPreview
