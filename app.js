@@ -22,7 +22,7 @@ function escapeHtml(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","
 function cleanUsername(raw){return String(raw??"").normalize("NFKC").replace(/\p{Cf}/gu,"").trim().replace(/^@/,"");}
 function notify(message,type=""){const el=$("notice"),item=document.createElement("div");item.className="status "+type;item.textContent=message;el.replaceChildren(item);setTimeout(()=>{if(el.firstChild===item)el.replaceChildren();},5000);}
 function toMs(s){return Date.parse(String(s||"").replace(/(\.\d{3})\d+/,"$1"));}
-function initial(name){return (String(name||"").trim().slice(0,1).toUpperCase())||"♥";}
+function initial(name){return (String(name||"").trim().slice(0,1).toUpperCase())||"B";}
 
 // Présence et état de connexion
 function setPresenceBadge(id,text,on){const el=$(id);if(!el)return;el.textContent=text;el.classList.toggle("on",on);}

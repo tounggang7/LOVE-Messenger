@@ -248,7 +248,8 @@ html[data-text] input,html[data-text] select{font-size:inherit}
 .topbar::after,.bottom::before{content:"";position:absolute;left:0;right:0;height:5px;background:var(--mali)}
 .topbar::after{bottom:-1px}
 .bottom::before{top:-1px}
-.brand .logo,.logo-lg{background:var(--mali);border:0;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.65)}
+img.logo{display:block;width:40px;height:40px;border:0;background:none;border-radius:10px}
+img.logo-lg{width:96px;height:96px;margin:0 auto 10px}
 .hero,.auth-hero{position:relative;overflow:hidden}
 .hero::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:var(--mali)}
 .secondary{background:var(--yellow-soft);border-color:var(--yellow)}
