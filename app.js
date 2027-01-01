@@ -31,6 +31,14 @@ function setConnected(on){
  setPresenceBadge("homePresence",on?"● En ligne":"● Hors ligne",on);
  setPresenceBadge("profileStatus",on?"● En ligne":"● Hors ligne",on);
 }
+// Réseau : l'indicateur suit l'état réel de la connexion, et l'application se reconnecte dès que le téléphone retrouve Internet.
+window.addEventListener("offline",()=>setConnected(false));
+window.addEventListener("online",()=>{if(currentUser)reconnectApp();});
+async function reconnectApp(){
+ try{db.realtime.connect();}catch(e){console.warn(e);}
+ try{await loadConversations();}catch(e){console.warn(e);}
+ if(activeConversation)queueMessageRefresh();
+}
 function showPage(page){
  PAGE_IDS.forEach(id=>$(id).classList.toggle("hidden",id!==page));
  $("chatPanel").classList.add("hidden");
@@ -59,7 +67,8 @@ async function startPresence(){
   updatePresenceDisplay();
  });
  presenceChannel.subscribe(async status=>{
-  if(status==="SUBSCRIBED"&&currentUser)try{await presenceChannel.track({user_id:currentUser.id,online_at:new Date().toISOString()});}catch(e){console.warn(e);}
+  if(status==="SUBSCRIBED"){setConnected(true);if(currentUser)try{await presenceChannel.track({user_id:currentUser.id,online_at:new Date().toISOString()});}catch(e){console.warn(e);}}
+  else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED")setConnected(false);
  });
 }
 function stopTracks(){if(recordingStream){recordingStream.getTracks().forEach(t=>t.stop());recordingStream=null;}}
