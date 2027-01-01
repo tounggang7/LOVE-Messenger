@@ -417,7 +417,7 @@ async function sendText(){
  try{const {error}=await insertMessage({conversation_id:activeConversation,sender_id:currentUser.id,content,message_type:"text"});if(error)throw error;input.value="";await loadMessages();}
  catch(e){notify("Erreur d'envoi : "+e.message,"error");}finally{$("sendBtn").disabled=false;}
 }
-// Vocal façon WhatsApp : Enregistrer → Pause/Reprendre → Arrêter → Écouter → Envoyer ou Supprimer.
+// Vocal : Enregistrer → Arrêter → Écouter → Envoyer ou Supprimer.
 let voiceStartedAt=0,voiceElapsed=0,voiceTimer=null,voiceConversation=null,inboxChannel=null;
 const fmtTime=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(Math.floor(s%60)).padStart(2,"0");
 function voiceNow(){return voiceElapsed+(recorder?.state==="recording"?(Date.now()-voiceStartedAt)/1000:0);}
@@ -431,13 +431,12 @@ function showVoice(view,hint){
  $("voiceBusy").classList.toggle("hidden",view!=="busy");
  $("voiceHint").textContent=hint||"";
 }
-function setPaused(paused){$("voicePauseBtn").textContent=paused?"▶️ Reprendre":"⏸️ Pause";$("voiceWave").classList.toggle("paused",paused);}
 // Libère toujours le micro et supprime le brouillon : aucun envoi.
 function resetRecording(hint){
  if(recorder){recorder.onstop=null;recorder.ondataavailable=null;recorder.onerror=null;if(recorder.state!=="inactive")recorder.stop();recorder=null;}
  stopVoiceTimer();stopTracks();audioChunks=[];pendingAudio=null;voiceElapsed=0;voiceConversation=null;
  const player=$("voicePlayer");player.pause();if(player.src){URL.revokeObjectURL(player.src);player.removeAttribute("src");player.load();}
- $("voicePlayBtn").textContent="▶️";$("voiceTimer").textContent="00:00";$("voiceDuration").textContent="00:00";setPaused(false);
+ $("voicePlayBtn").textContent="▶️";$("voiceTimer").textContent="00:00";$("voiceDuration").textContent="00:00";
  $("voicePanel").classList.add("hidden");$("voiceHint").textContent=hint||"";
 }
 async function toggleRecording(){
@@ -466,7 +465,7 @@ async function toggleRecording(){
   showVoice("review","Écoute ton vocal, puis envoie-le ou supprime-le.");
  };
  active.start(1000);
- setPaused(false);showVoice("record","Enregistrement en cours…");startVoiceTimer();
+ showVoice("record","Enregistrement en cours…");startVoiceTimer();
 }
 // « Arrêter » termine l'enregistrement et garde le fichier : rien n'est envoyé.
 function stopVoice(){
@@ -474,10 +473,6 @@ function stopVoice(){
  voiceElapsed=voiceNow();stopVoiceTimer();
  $("voiceHint").textContent="Finalisation…";
  recorder.stop();
-}
-function togglePause(){
- if(recorder?.state==="recording"){voiceElapsed=voiceNow();stopVoiceTimer();recorder.pause();setPaused(true);$("voiceHint").textContent="En pause.";}
- else if(recorder?.state==="paused"){recorder.resume();setPaused(false);$("voiceHint").textContent="Enregistrement en cours…";startVoiceTimer();}
 }
 function togglePreview(){const p=$("voicePlayer");if(!p.src)return;if(p.paused)p.play();else p.pause();}
 // « Envoyer » : seul bouton qui transmet le fichier au destinataire.
@@ -643,7 +638,7 @@ $("loginBtn").addEventListener("click",login);$("forgotPasswordBtn").addEventLis
 $("changeEmailBtn").addEventListener("click",changeEmail);
 $("showSignupBtn").addEventListener("click",()=>{$("signupFields").classList.toggle("hidden");$("showSignupBtn").textContent=$("signupFields").classList.contains("hidden")?"Créer un compte":"Masquer le formulaire";});
 $("saveSettingsBtn").addEventListener("click",saveSettings);
-$("voicePauseBtn").addEventListener("click",togglePause);$("voiceCancelBtn").addEventListener("click",()=>resetRecording("Vocal annulé."));$("voiceStopBtn").addEventListener("click",stopVoice);$("voicePlayBtn").addEventListener("click",togglePreview);$("voiceDiscardBtn").addEventListener("click",()=>resetRecording("Vocal supprimé."));$("voiceSendBtn").addEventListener("click",sendAudio);
+$("voiceCancelBtn").addEventListener("click",()=>resetRecording("Vocal annulé."));$("voiceStopBtn").addEventListener("click",stopVoice);$("voicePlayBtn").addEventListener("click",togglePreview);$("voiceDiscardBtn").addEventListener("click",()=>resetRecording("Vocal supprimé."));$("voiceSendBtn").addEventListener("click",sendAudio);
 const vp=$("voicePlayer");vp.addEventListener("play",()=>$("voicePlayBtn").textContent="⏸️");vp.addEventListener("pause",()=>$("voicePlayBtn").textContent="▶️");vp.addEventListener("ended",()=>$("voicePlayBtn").textContent="▶️");vp.addEventListener("loadedmetadata",()=>{if(isFinite(vp.duration))$("voiceDuration").textContent=fmtTime(vp.duration);});
 $("archivedBtn").addEventListener("click",()=>{showArchived=!showArchived;$("archivedBtn").textContent=showArchived?"Discussions":"Archives";renderConversations();});
 $("openArchivesBtn").addEventListener("click",async()=>{showArchived=true;$("archivedBtn").textContent="Discussions";await goPage("chatsPage");});
